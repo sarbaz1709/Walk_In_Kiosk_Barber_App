@@ -367,40 +367,50 @@ The app talks to Setmore through one small adapter with three jobs: list service
 
 - API access needs a paid Setmore Pro account.
 - You request access by emailing api@setmore.com with your name, the account email and your use case (draft in the Appendix). There's no stated review time.
-- Authentication is OAuth 2.0. Docs are on Apiary and at developers.setmore.com.
+- If approved, Setmore emails a permanent **refresh token**.
+- Official docs: [developers.setmore.com](https://developers.setmore.com/) (API v2). The old Apiary page is gone.
 - There's **no sandbox**: every call hits a live account. Develop against a separate test Setmore account, never her real calendar.
-- Rate limits apply but aren't published. The kiosk only calls Setmore when a customer taps, so volume stays low.
+- Rate limits apply but aren't published; going over returns `429`. The kiosk only calls Setmore when a customer taps, so volume stays low.
 
-**Authentication flow (VERIFY against the docs)**
+**Authentication flow (from the v2 docs, checked Nov 28, 2026)**
 
-1. After approval, you get a long-lived **refresh token**. Store it only in the `SETMORE_REFRESH_TOKEN` environment variable.
-2. The server exchanges it for a short-lived **access token** and sends that as `Authorization: Bearer <token>`.
-3. Keep the access token in server memory until about 60 s before it expires. On a `401`, refresh once and retry once.
+1. Store the refresh token only in the `SETMORE_REFRESH_TOKEN` environment variable. It must never reach the browser.
+2. The server exchanges it with `GET /o/oauth2/token?refreshToken=…`. The response is `{ "response": true, "data": { "token": { "access_token", "token_type": "BEARER", "expires_in", "user_id" } } }`. `expires_in` is in seconds (the docs' example is about 7 days). Send the token as `Authorization: Bearer <access_token>`.
+3. Keep the access token in server memory until about 60 s before `expires_in` runs out. On a `401` (error code `token_expired`), refresh once and retry once.
 
-**Endpoints we expect to use (VERIFY each one)**
+**Response format:** success is `{ "data": … }`. List responses add a `"cursor"` that is left out on the last page. Errors are `{ "errors": [{ "code", "message" }] }`. Times are RFC 3339 with an offset and whole seconds, e.g. `2026-01-20T09:00:00Z`. Bookings come back in UTC (`Z`). URL-encode `+` as `%2B` in query strings.
 
-The paths below come from community integrations, such as [Pipedream's Setmore code](https://pipedream.com/apps/setmoreappointments/integrations/piped) and the community [setmore-sdk](https://socket.dev/npm/package/setmore-sdk). They are not official docs. Base URL: `https://developer.setmore.com/api/v1`.
+**Endpoints (from the v2 docs; the probe confirms them)**
 
-| Purpose | Expected call | When it's used |
+Base URL: `https://developer.setmore.com/api/v2`. Ids look like `acc_…`, `staff_…`, `svc_…` and `cust_…`.
+
+| Purpose | Call | When it's used |
 | --- | --- | --- |
-| Access token | `GET /o/oauth2/token?refreshToken=…` | Server start, then on expiry |
-| Staff list | `GET /bookingapi/staffs` | Once, in Part 0, to find her `staff_key` |
-| Services | `GET /bookingapi/services` | Service screen (cached 10 min) |
-| Appointments for a day | `GET /bookingapi/appointments?startDate=…&endDate=…` | Every Time screen load and before every booking |
-| Available slots (may exist) | `POST /bookingapi/slots` | If it exists, compare with our engine in Part 3 |
-| Create customer | `POST /bookingapi/customer/create` | On Book |
-| Create appointment | `POST /bookingapi/appointment/create` | On Book |
+| Access token | `GET /o/oauth2/token?refreshToken=…` | Server start, then before expiry |
+| Staff list | `GET /staff` | Once, in the probe, to find her staff id |
+| Services | `GET /services` | Service screen (cached 10 min) |
+| Bookings for her, by time range | `GET /bookings/staffs/{staffId}?start_at=…&end_at=…&limit=100&cursor=…` | Every Time screen load and before every booking. Follow `cursor` until it's gone. |
+| Available slots | `GET /slots?account_id=…&provider_id=…&duration=…&start_at=…&end_at=…&timezone=America/Edmonton&working_hours=true` | Probe only: compare with our engine in Part 3. At most 7 days per call. |
+| Create customer | `POST /customers` | On Book |
+| Create appointment | `POST /bookings` | On Book |
 
-The community SDK creates appointments with `staff_key`, `service_key`, `customer_key`, `start_time`, `end_time` and `cost`. Expect those field names, but confirm them.
+**Field names from the docs**
+
+- Service: `id`, `account_id`, `title`, `duration` (minutes), `cost` (a number in the account's currency, e.g. `45`, not cents), `type` (`SERVICE` or `CLASS`), `provider_ids`, `buffer` (`{ before, after }`), `visibility`.
+- Customer create body: `first_name`, `last_name`, `phone_numbers` and `email_addresses` (arrays of `{ value, primary }`). No field is marked required. Phone example in E.164 (`+14035550123`). The response returns the new customer's `id`.
+- Booking create body: `type: "APPOINTMENT"`, `account_id`, `provider_id` (her staff id), `consumer_ids` (exactly one customer id), `service_id`, `start_at`, `end_at` (all required); `cost`, `notes`, `label`, `title`, `source` (optional). The response has `id` and `status`, e.g. `"CONFIRMED"`.
+- Booking (read): `id`, `provider_id`, `consumer_ids`, `service_id`, `start_at`, `end_at`, `status`. Bookings carry customer ids, not phone numbers.
 
 **Probe script (do this as soon as access is approved):** `scripts/setmore-probe.ts` calls each read endpoint on the test account and saves the raw JSON to `fixtures/setmore/*.json`, with names and phone numbers replaced by fake ones. The AI agent then writes types and mapping from real responses instead of guesses. Questions the probe answers:
 
-- [ ] What date and time format do appointments use, and which time zone?
-- [ ] How are cancelled appointments marked? (Exclude them from busy times.)
-- [ ] Does blocked time or a break show up in the API? If not, use the config fallback (section 10).
-- [ ] Which customer fields are required? Is last name required? Is email required?
-- [ ] Is there a slots endpoint, and does it respect her hours and breaks?
-- [ ] Can customers be looked up by phone number? (Backlog: reuse existing customers.)
+- [ ] What is the account id (`account_id` on services, or `user_id` from the token)? Set `SETMORE_ACCOUNT_ID`.
+- [ ] Is the `id` from `GET /staff` the same value that bookings and slots use as `provider_id`? Set `SETMORE_STAFF_KEY` to the `provider_id`.
+- [ ] Is the `id` returned by `POST /customers` the value `consumer_ids` expects? (The docs show a UUID for one and `cust_…` for the other.)
+- [ ] Which `status` values exist, and how are cancelled bookings marked? (Exclude them from busy times.)
+- [ ] Does blocked time or a break show up in the bookings list (maybe as an "event"), or in the Availability section of the docs? If not, use the config fallback (section 10).
+- [ ] What does `POST /bookings` do when the time is already taken? The docs list no `409`, so our own `fits()` check in `/api/book` stays.
+- [ ] Do the `/slots` times (with `working_hours=true`) match our engine's?
+- [ ] Can customers be looked up by phone number? This is needed for the duplicate check and the create-timeout rule below, since bookings only carry customer ids. (Backlog: reuse existing customers.)
 
 **Adapter interface** (`lib/setmore/types.ts`):
 
@@ -408,7 +418,7 @@ The community SDK creates appointments with `staff_key`, `service_key`, `custome
 import type { DateTime } from "luxon";
 
 export type Service = {
-  key: string;          // Setmore service_key
+  key: string;          // Setmore service id (svc_…)
   name: string;
   durationMin: number;
   priceCents: number;
@@ -444,9 +454,9 @@ Two implementations, picked by `SETMORE_MODE`:
 **Mapping rules**
 
 - Convert every Setmore time to a Luxon `DateTime` in `America/Edmonton` inside the adapter. Nothing outside the adapter sees Setmore's format.
-- Busy = all non-cancelled appointments for her staff key, plus blocked time if the API exposes it.
-- Customer: `first_name` = the typed name. If last name is required, send "Walk-in". Phone in the format Setmore expects (check fixtures).
-- Appointment: cost = service price. Add the note "Walk-in (kiosk)" in whatever comment or label field exists, so she can tell kiosk bookings apart.
+- Busy = all non-cancelled bookings for her staff id (`provider_id`), plus blocked time if the API exposes it.
+- Customer: `first_name` = the typed name, `last_name` = "Walk-in" (the docs don't require it, but it keeps her customer list readable), `phone_numbers` = `[{ value: "+1XXXXXXXXXX", primary: true }]`. No email.
+- Appointment: `cost` = service price in dollars (Setmore's `cost`, not cents). Put "Walk-in (kiosk)" in `notes`, so she can tell kiosk bookings apart. Send `start_at`/`end_at` as RFC 3339 with the Edmonton offset.
 
 **Errors**
 
@@ -614,9 +624,10 @@ Her hours come from her Setmore page (open daily, 10 AM–9 PM). The `lastStart`
 | Name | Example | Notes |
 | --- | --- | --- |
 | `SETMORE_MODE` | `mock` or `live` | `mock` for Parts 1–2 and local UI work |
-| `SETMORE_BASE_URL` | `https://developer.setmore.com/api/v1` | Change it if the official docs say otherwise |
+| `SETMORE_BASE_URL` | `https://developer.setmore.com/api/v2` | Change it if the official docs say otherwise |
 | `SETMORE_REFRESH_TOKEN` | (secret) | From Setmore after API approval. Server only. |
-| `SETMORE_STAFF_KEY` | (from the probe) | Her staff key |
+| `SETMORE_ACCOUNT_ID` | `acc_…` (from the probe) | Setmore account id. Required by `/slots` and `POST /bookings`. |
+| `SETMORE_STAFF_KEY` | `staff_…` (from the probe) | Her staff id, sent as `provider_id` |
 | `KIOSK_SECRET` | 64 random hex characters | Used once to register the iPad (Part 4). Generate with `openssl rand -hex 32`. |
 | `MOCK_FAIL` | empty, `taken` or `down` | Development only: simulates failures in mock mode |
 
@@ -912,13 +923,13 @@ Read docs/SPEC.md sections 8, 9 and 10. Part 2, prompt 2.2 only.
 Read docs/SPEC.md section 7. Part 3, prompt 3.1 only.
 Write scripts/setmore-probe.ts (run with: npx tsx scripts/setmore-probe.ts) that:
 - gets an access token using SETMORE_REFRESH_TOKEN from .env.local and SETMORE_BASE_URL
-- calls the staff, services and appointments (today and the next 7 days) endpoints, plus the slots endpoint if it exists
+- calls the staff, services and bookings-by-staff (today and the next 7 days, following the cursor) endpoints, plus /slots for one service over the same range
 - saves each raw response to fixtures/setmore/<name>.json, with customer names, emails and phone numbers replaced by fake values
-- prints a short summary: staff keys, service keys with durations and prices, number of appointments
+- prints a short summary: account id, staff ids, service ids with durations and prices, number of bookings and their status values
 Read-only: the script must never create, change or delete anything. If an endpoint returns 404, log it and continue.
 ```
 
-Then, yourself: read the fixtures, tick off the probe questions in section 7, and update this spec where reality differs (endpoints, formats, required fields). Fill in each service's `setmoreKey` in config, and set `SETMORE_STAFF_KEY`.
+Then, yourself: read the fixtures, tick off the probe questions in section 7, and update this spec where reality differs (endpoints, formats, required fields). Fill in each service's `setmoreKey` in config, and set `SETMORE_ACCOUNT_ID` and `SETMORE_STAFF_KEY`.
 
 **Prompt 3.2: live reads**
 
@@ -939,7 +950,7 @@ Test it: set `SETMORE_MODE=live`, add a few appointments in the test Setmore acc
 
 ```
 Read docs/SPEC.md sections 7 and 9 and the fixtures. Part 3, prompt 3.3 only.
-Implement createBooking in lib/setmore/live.ts: create the customer, then the appointment (staff key from env, service key from config, start and end, cost, note "Walk-in (kiosk)"). Use the field names confirmed by the fixtures, and follow the create-timeout rule in section 7: never retry a create blindly, re-fetch and check instead.
+Implement createBooking in lib/setmore/live.ts: create the customer (POST /customers), then the appointment (POST /bookings with type APPOINTMENT, account id and staff id from env, service id from config, the customer id in consumer_ids, start and end, cost, notes "Walk-in (kiosk)"). Use the field names confirmed by the fixtures, and follow the create-timeout rule in section 7: never retry a create blindly, re-fetch and check instead.
 Implement the duplicate check in /api/book. If you need the customer's phone on busy items, add an optional customerPhone field to the Busy type and update section 7 of the spec to match.
 Then give me a short checklist of manual tests to run against the test account.
 ```
@@ -1020,7 +1031,7 @@ Read docs/SPEC.md sections 9 and 14. Part 5, prompt 5.2 only.
 **Go-live checklist**
 
 - [ ] Upgrade Vercel to Pro (commercial use, section 6).
-- [ ] Set production env vars: her refresh token and staff key, `SETMORE_MODE=live`, and a new `KIOSK_SECRET`. Put her service keys in config.
+- [ ] Set production env vars: her refresh token, account id and staff key, `SETMORE_MODE=live`, and a new `KIOSK_SECRET`. Put her service keys in config.
 - [ ] Optional: a custom domain such as `kiosk.<your-domain>`.
 - [ ] Add an UptimeRobot (or Better Stack) monitor on `/api/health`: 5-minute checks, email alerts to you.
 - [ ] Check her Setmore notification settings together: does a walk-in get a confirmation text?
