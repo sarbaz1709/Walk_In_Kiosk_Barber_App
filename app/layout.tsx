@@ -9,6 +9,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Walk-ins",
+  // iOS: open full screen from the home screen, named "Walk-ins".
+  appleWebApp: { capable: true, title: "Walk-ins", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

@@ -644,7 +644,6 @@ walk-in-kiosk/
 │  ├─ layout.tsx            # Inter font, globals, viewport (no pinch zoom)
 │  ├─ globals.css           # Tailwind theme from section 4
 │  ├─ page.tsx              # the kiosk: screen state machine
-│  ├─ setup/route.ts        # Part 4: registers the iPad (sets the kiosk cookie)
 │  └─ api/
 │     ├─ status/route.ts
 │     ├─ services/route.ts
@@ -667,6 +666,7 @@ walk-in-kiosk/
 │  ├─ hours.ts              # open / before_open / closed
 │  ├─ validation.ts         # Zod schemas, phone → +1XXXXXXXXXX
 │  └─ kiosk-auth.ts         # Part 4: cookie check
+├─ proxy.ts                # Part 4: /setup?key=… registers the iPad (sets the kiosk cookie)
 ├─ config/shop.ts
 ├─ scripts/setmore-probe.ts
 ├─ fixtures/setmore/        # scrubbed sample responses
@@ -702,8 +702,9 @@ Two things must never happen: someone outside the shop books or wipes appointmen
 
 - Every API route except `/api/health` requires an `httpOnly`, `Secure`, `SameSite=Strict` cookie named `kiosk`.
 - The cookie's value is an HMAC of a fixed string, signed with `KIOSK_SECRET`. The server checks it with a timing-safe comparison.
-- `GET /setup?key=<KIOSK_SECRET>` sets the cookie and redirects to `/`. A wrong key returns 403.
-- On iOS, a home-screen web app keeps its own cookies, separate from Safari. So add the app to the home screen **from the `/setup?key=…` URL**. It re-registers on every launch, and the cookie never goes stale.
+- `GET /setup?key=<KIOSK_SECRET>` (handled in `proxy.ts`) sets the cookie and shows the kiosk **at that same address**, with no redirect. A wrong or missing key returns 403. The response sends `Referrer-Policy: no-referrer`, so the key never leaks in a Referer header.
+- On iOS, a home-screen web app keeps its own cookies, separate from Safari. So add the app to the home screen **from the `/setup?key=…` URL**. Because the address keeps the key, the icon re-registers on every launch and the cookie never goes stale. The manifest deliberately has no `start_url`, so iOS opens the address the icon was added from.
+- Trade-off: the setup URL (with the key) appears in Vercel's request logs on every launch. Only people with access to the Vercel project can see them.
 - Any other device sees: "This page only works on the shop's kiosk."
 - If the iPad is lost, change `KIOSK_SECRET` in Vercel and redeploy. The old cookie stops working.
 - Speed bump: at most 10 bookings per 10 minutes, checked in server memory. This isn't perfect on serverless, but it's enough to stop a stuck button or a prank.
@@ -973,7 +974,7 @@ Then give me a short checklist of manual tests to run against the test account.
 ```
 Read docs/SPEC.md section 12. Part 4, prompt 4.1 only.
 Implement kiosk registration exactly as in section 12:
-- app/setup/route.ts: GET /setup?key=... compares the key with KIOSK_SECRET (timing-safe), sets the kiosk cookie (httpOnly, Secure, SameSite=Strict, Max-Age 400 days, Path=/) and redirects to /. Wrong or missing key: 403 plain text.
+- proxy.ts (matcher /setup): GET /setup?key=... compares the key with KIOSK_SECRET (timing-safe), sets the kiosk cookie (httpOnly, Secure, SameSite=Strict, Max-Age 400 days, Path=/) and shows the kiosk at that same address (rewrite to /, no redirect). Wrong or missing key: 403 plain text. (Originally a route handler with a redirect; changed in Part 5 so a home-screen icon keeps the key.)
 - lib/kiosk-auth.ts: the HMAC cookie value and a requireKiosk(request) helper.
 - Call requireKiosk in every API route except /api/health; return 403 NOT_A_KIOSK.
 - In app/page.tsx, a 403 shows "This page only works on the shop's kiosk." instead of the error screen.
@@ -1081,7 +1082,7 @@ The iPad takes about 15 minutes to set up. After that, most problems are fixed b
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | Every booking shows the error screen | Setmore is down, or the token expired or was revoked | Check `/api/health` and the Vercel logs. For a token problem, get a new refresh token, update the env var and redeploy. Meanwhile she takes walk-ins by hand. |
-| iPad shows "This page only works on the shop's kiosk" | Cookie lost, or `KIOSK_SECRET` changed | Exit Guided Access, open the setup link again, restart Guided Access |
+| iPad shows "This page only works on the shop's kiosk" | Cookie lost, or `KIOSK_SECRET` changed | Exit Guided Access and close and reopen the Walk-ins app: it re-registers on launch. If `KIOSK_SECRET` changed, delete the icon and add it again from the new setup link. Restart Guided Access. |
 | Times offered during her break | The break isn't blocked in Setmore, or the API doesn't return blocked time | Block it in Setmore. If the API ignores blocks, add it to `breaks` in config. |
 | Times off by an hour or more | A time zone bug | Check that every date goes through `lib/time.ts` in `America/Edmonton`, and rerun test 12 |
 | Blank or frozen screen | Wi-Fi dropped or Safari crashed | Exit Guided Access, close the app, reopen it, restart Guided Access |
