@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Screen } from "@/components/ui/Screen";
 import { TextField } from "@/components/ui/TextField";
@@ -7,6 +7,7 @@ import type { CustomerField, SlotDTO } from "./types";
 type DetailsProps = {
   serviceLabel: string;
   slot: SlotDTO;
+  offline: boolean; // Book stays disabled until the connection is back
   // Resolves with the fields the server rejected, if the customer can fix them.
   onBook: (firstName: string, phone: string) => Promise<CustomerField[] | undefined>;
   onBack: () => void;
@@ -29,11 +30,12 @@ function formatPhone(digits: string) {
   return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
-export function Details({ serviceLabel, slot, onBook, onBack }: DetailsProps) {
+export function Details({ serviceLabel, slot, offline, onBook, onBack }: DetailsProps) {
   const [firstName, setFirstName] = useState("");
   const [phone, setPhone] = useState("");
   const [booking, setBooking] = useState(false);
   const [rejected, setRejected] = useState<CustomerField[]>([]);
+  const inFlight = useRef(false); // blocks a second tap before the button re-renders
 
   const name = firstName.trim();
   const isValid = name.length <= 30 && NAME_PATTERN.test(name) && phone.length === 10;
@@ -42,12 +44,15 @@ export function Details({ serviceLabel, slot, onBook, onBack }: DetailsProps) {
   const bookLabel = slot.isNow ? "Book now" : `Book ${slot.label}`;
 
   async function book() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBooking(true);
     setRejected([]);
     const fields = await onBook(name, phone);
     if (fields) {
       setRejected(fields);
       setBooking(false);
+      inFlight.current = false;
     }
   }
 
@@ -84,7 +89,7 @@ export function Details({ serviceLabel, slot, onBook, onBack }: DetailsProps) {
         />
       </div>
       <div className="mt-8">
-        <Button disabled={!isValid || booking} onClick={book}>
+        <Button disabled={!isValid || booking || offline} onClick={book}>
           {booking ? "Booking…" : bookLabel}
         </Button>
       </div>

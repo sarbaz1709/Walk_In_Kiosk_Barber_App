@@ -8,6 +8,9 @@ import { ErrorScreen } from "@/components/screens/Error";
 import { Service } from "@/components/screens/Service";
 import { Time } from "@/components/screens/Time";
 import { Welcome } from "@/components/screens/Welcome";
+import { Banner } from "@/components/ui/Banner";
+import { reloadWhenReachable, timeoutSignal, useOnline } from "@/lib/client";
+import { todayDate } from "@/lib/time";
 import type {
   BookingResult,
   CustomerField,
@@ -77,7 +80,7 @@ class HttpError extends Error {
 }
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, { cache: "no-store", signal: timeoutSignal() });
   if (!response.ok) throw new HttpError(response.status);
   return response.json();
 }
@@ -95,17 +98,60 @@ export default function KioskPage() {
   const [services, setServices] = useState<ServiceDTO[] | null>(null);
   const [slots, setSlots] = useState<SlotDTO[] | null>(null);
   const latestSlotsRequest = useRef(0);
+  const online = useOnline();
   const { screen } = state;
 
-  // Refresh the shop's status and services every time Welcome appears.
+  // A reload picks up the latest deploy. It only ever happens on Welcome, so
+  // nobody loses a half-finished booking: after midnight, or after the iPad slept.
+  const screenRef = useRef(screen);
+  const loadedOn = useRef<string | null>(null); // the shop's date when this page loaded
+  const wasHidden = useRef(false);
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  useEffect(() => {
+    loadedOn.current = todayDate();
+
+    function onVisibilityChange() {
+      if (document.visibilityState === "hidden") {
+        wasHidden.current = true;
+      } else if (screenRef.current === "welcome") {
+        reloadWhenReachable();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  // On Welcome: load status and services, then poll the status every 60 s so
+  // the open and closed states switch on their own.
   useEffect(() => {
     if (screen !== "welcome") return;
+
+    const reloadIfDue = () => {
+      const newDay = loadedOn.current !== null && todayDate() !== loadedOn.current;
+      if (wasHidden.current || newDay) reloadWhenReachable();
+    };
+    reloadIfDue();
 
     const fail = (error: unknown) => dispatch(failureFor(error));
     getJson<KioskStatus>("/api/status").then(setStatus).catch(fail);
     getJson<{ services: ServiceDTO[] }>("/api/services")
       .then((data) => setServices(data.services))
       .catch(fail);
+
+    const poll = setInterval(() => {
+      reloadIfDue();
+      if (!navigator.onLine) return; // the banner already shows; try again next minute
+      getJson<KioskStatus>("/api/status")
+        .then(setStatus)
+        .catch((error: unknown) => {
+          // A missed poll keeps the last known status. Only a 403 changes the screen.
+          if (failureFor(error).type === "notKiosk") dispatch({ type: "notKiosk" });
+        });
+    }, 60_000);
+    return () => clearInterval(poll);
   }, [screen]);
 
   // Idle reset: any tap or typing restarts the timer.
@@ -173,6 +219,7 @@ export default function KioskPage() {
       const response = await fetch("/api/book", {
         method: "POST",
         cache: "no-store",
+        signal: timeoutSignal(),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ service: serviceId, start: slot.start, firstName, phone }),
       });
@@ -203,7 +250,7 @@ export default function KioskPage() {
         if (fields.length > 0) return fields;
       }
     } catch {
-      // Network failure or an unreadable response: handled below.
+      // Network failure, a 10 s timeout or an unreadable response: handled below.
     }
     dispatch({ type: "failed" });
   }
@@ -233,6 +280,7 @@ export default function KioskPage() {
           <Details
             serviceLabel={service?.label ?? ""}
             slot={slot}
+            offline={!online}
             onBook={(firstName, phone) => book(serviceId, slot, firstName, phone)}
             onBack={back}
           />
@@ -248,8 +296,11 @@ export default function KioskPage() {
   }
 
   return (
-    <div key={screen} className="flex flex-1 flex-col animate-fade motion-reduce:animate-none">
-      {renderScreen()}
-    </div>
+    <>
+      {!online && <Banner />}
+      <div key={screen} className="flex flex-1 flex-col animate-fade motion-reduce:animate-none">
+        {renderScreen()}
+      </div>
+    </>
   );
 }
