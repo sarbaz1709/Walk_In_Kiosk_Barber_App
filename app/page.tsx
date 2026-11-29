@@ -22,7 +22,8 @@ type State =
   | { screen: "time"; serviceId: string; notice?: "taken" }
   | { screen: "details"; serviceId: string; slot: SlotDTO }
   | { screen: "done"; result: BookingResult }
-  | { screen: "error" };
+  | { screen: "error" }
+  | { screen: "notKiosk" };
 
 type Action =
   | { type: "reset" }
@@ -32,9 +33,13 @@ type Action =
   | { type: "pickSlot"; slot: SlotDTO }
   | { type: "booked"; result: BookingResult }
   | { type: "taken" }
-  | { type: "failed" };
+  | { type: "failed" }
+  | { type: "notKiosk" };
 
 function reducer(state: State, action: Action): State {
+  // Not the registered iPad: stay on that message until the page is reloaded.
+  if (state.screen === "notKiosk") return state;
+
   switch (action.type) {
     case "reset":
       return { screen: "welcome" };
@@ -60,13 +65,28 @@ function reducer(state: State, action: Action): State {
         : state;
     case "failed":
       return { screen: "error" };
+    case "notKiosk":
+      return { screen: "notKiosk" };
+  }
+}
+
+class HttpError extends Error {
+  constructor(readonly status: number) {
+    super(`Request failed: ${status}`);
   }
 }
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+  if (!response.ok) throw new HttpError(response.status);
   return response.json();
+}
+
+// A 403 means this device isn't the registered kiosk; anything else is a normal failure.
+function failureFor(error: unknown): Action {
+  return error instanceof HttpError && error.status === 403
+    ? { type: "notKiosk" }
+    : { type: "failed" };
 }
 
 export default function KioskPage() {
@@ -81,7 +101,7 @@ export default function KioskPage() {
   useEffect(() => {
     if (screen !== "welcome") return;
 
-    const fail = () => dispatch({ type: "failed" });
+    const fail = (error: unknown) => dispatch(failureFor(error));
     getJson<KioskStatus>("/api/status").then(setStatus).catch(fail);
     getJson<{ services: ServiceDTO[] }>("/api/services")
       .then((data) => setServices(data.services))
@@ -127,8 +147,8 @@ export default function KioskPage() {
         `/api/slots?service=${encodeURIComponent(serviceId)}`,
       );
       if (request === latestSlotsRequest.current) setSlots(data.slots);
-    } catch {
-      if (request === latestSlotsRequest.current) dispatch({ type: "failed" });
+    } catch (error) {
+      if (request === latestSlotsRequest.current) dispatch(failureFor(error));
     }
   }
 
@@ -160,6 +180,10 @@ export default function KioskPage() {
 
       if (response.ok) {
         dispatch({ type: "booked", result: body });
+        return;
+      }
+      if (response.status === 403) {
+        dispatch({ type: "notKiosk" });
         return;
       }
       if (response.status === 409) {
@@ -218,6 +242,8 @@ export default function KioskPage() {
         return <Done result={state.result} onDismiss={() => dispatch({ type: "reset" })} />;
       case "error":
         return <ErrorScreen onRestart={() => dispatch({ type: "reset" })} />;
+      case "notKiosk":
+        return <ErrorScreen notKiosk />;
     }
   }
 

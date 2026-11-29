@@ -2,9 +2,11 @@ import { shop } from "@/config/shop";
 import type { SlotDTO } from "@/components/screens/types";
 import { apiError, json, upstreamError } from "@/lib/api";
 import { getKioskStatus } from "@/lib/hours";
+import { requireKiosk } from "@/lib/kiosk-auth";
 import { getKioskServices } from "@/lib/services";
 import { getSetmoreClient } from "@/lib/setmore";
 import { SlotTakenError } from "@/lib/setmore/errors";
+import { allowBooking } from "@/lib/speed-bump";
 import { findSlots, fits, nowStartTime } from "@/lib/slots/engine";
 import { todaySlotOptions, todaySlots, toSlotDTO } from "@/lib/slots/today";
 import { nowInShop, timeLabel } from "@/lib/time";
@@ -18,11 +20,18 @@ function closed() {
   return apiError(423, "CLOSED", "Walk-ins are closed");
 }
 
+function tooManyBookings() {
+  return apiError(429, "RATE_LIMITED", "Too many bookings in the last 10 minutes");
+}
+
 function slotTaken(slots: SlotDTO[]) {
   return apiError(409, "SLOT_TAKEN", "That time is no longer free", { slots });
 }
 
 export async function POST(request: Request) {
+  const denied = requireKiosk(request);
+  if (denied) return denied;
+
   const body: unknown = await request.json().catch(() => null);
   const parsed = bookingSchema.safeParse(body);
   if (!parsed.success) {
@@ -60,6 +69,7 @@ export async function POST(request: Request) {
     if (alreadyBooked) return success();
 
     if (!fits(start, options)) return slotTaken(findSlots(options).map(toSlotDTO));
+    if (!allowBooking()) return tooManyBookings();
 
     try {
       await getSetmoreClient().createBooking({

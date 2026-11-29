@@ -568,9 +568,10 @@ Service `id` is the kiosk button id from config. Setmore keys stay on the server
 | Status | Code | Kiosk shows |
 | --- | --- | --- |
 | 400 | `INVALID_INPUT` (+ `fields`) | Field errors on Details |
-| 403 | `NOT_A_KIOSK` | Error screen |
+| 403 | `NOT_A_KIOSK` | "This page only works on the shop's kiosk." (stays until reload) |
 | 409 | `SLOT_TAKEN` (+ `slots`) | Time screen with fresh times and "That time was just taken. Please pick another." |
 | 423 | `CLOSED` | Welcome in its closed state |
+| 429 | `RATE_LIMITED` | Error screen (the speed bump in section 12) |
 | 502 | `UPSTREAM` | Error screen |
 
 ## 10. Configuration and environment variables
