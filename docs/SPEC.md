@@ -37,7 +37,7 @@ The kiosk lets a walk-in book the next free time on an iPad in about 15 seconds 
 **In scope (v1)**
 
 - Today-only booking for one barber (one Setmore staff member)
-- Up to 6 service buttons, each mapped to a Setmore service
+- A button for every one of her Setmore services (22), each mapped to a Setmore service, with the main walk-in services first
 - Open start times calculated from Setmore appointments, her hours and the service length
 - Each booking written to Setmore (a customer plus an appointment)
 - A fallback message when Setmore can't be reached
@@ -139,33 +139,48 @@ The QR code and "Book another day" stay visible.
 What are you getting?
 
 ┌─────────────────┐  ┌─────────────────┐
-│ Haircut         │  │ Skin fade       │
+│ Barber basic    │  │ Skin fade       │
 │ $35             │  │ $45             │
 └─────────────────┘  └─────────────────┘
 ┌─────────────────┐  ┌─────────────────┐
-│ Buzz cut        │  │ Beard & line-up │
-│ $25             │  │ $30             │
+│ Buzz cut        │  │ Beard Trim &    │
+│ $25             │  │ Line-up · $30   │
 └─────────────────┘  └─────────────────┘
-┌─────────────────┐  ┌─────────────────┐
-│ Kids (5–10)     │  │ Seniors 65+     │
-│ $30             │  │ $30             │
-└─────────────────┘  └─────────────────┘
+        … 18 more tiles (scroll) …
 
 Something else? Please ask the barber.
 ```
 
-The six buttons, taken from her Setmore booking page (confirm the list with her before Part 1):
+One button for each of her 22 Setmore services, using her exact Setmore names, prices and lengths (from her booking page, Nov 28, 2026). The six main walk-in services come first; the rest follow in her Setmore order. The screen scrolls.
 
-| Button label | Setmore service | Price | Length |
+| # | Button label (= Setmore name) | Price | Length |
 | --- | --- | --- | --- |
-| Haircut | Barber basic | $35 | 30 min |
-| Skin fade | Skin fade | $45 | 45 min |
-| Buzz cut | Buzz cut | $25 | 15 min |
-| Beard & line-up | Beard trim & line-up | $30 | 23 min |
-| Kids (5–10) | Kids haircut (ages 5–10) | $30 | 20 min |
-| Seniors 65+ | Seniors 65+ and very fine hair | $30 | 20 min |
+| 1 | Barber basic | $35 | 30 min |
+| 2 | Skin fade | $45 | 45 min |
+| 3 | Buzz cut | $25 | 15 min |
+| 4 | Beard Trim & Line-up | $30 | 23 min |
+| 5 | Kids haircut ( 5yrs to 10). | $30 | 20 min |
+| 6 | Seniors 65+ and clients with very fine hair | $30 | 20 min |
+| 7 | Barber basic plus | $38 | 35 min |
+| 8 | Men Long Haircut. | $45 | 40 min |
+| 9 | Light Beard Trim (without line-up) | $20 | 15 min |
+| 10 | Line-ups | $15 | 5 min |
+| 11 | Turkish wax (Nose & Ears) | $10 | 5 min |
+| 12 | Ears wax | $5 | 5 min |
+| 13 | Nose wax | $6 | 5 min |
+| 14 | Shampoo | $5 | 2 min |
+| 15 | Scalp Treatment. | $15 | 5 min |
+| 16 | Hair treatment | $30 | 25 min |
+| 17 | Royal King treatment (facial) | $45 | 30 min |
+| 18 | Straight Razor ( full face shaves) | $45 | 30 min |
+| 19 | Full Head shaves | $45 | 30 min |
+| 20 | Men Hair Colour | $50 | 40 min |
+| 21 | barber basic plus & beard-trim lineup with hot-towel | $68 | 1 hr |
+| 22 | Men Perm | $165 | 2 hrs |
 
-From Part 3 on, price and length are read from Setmore. The table above is the mock data for Parts 1–2.
+Labels are copied exactly from Setmore, so they don't all follow the copy rules below (capitalization, stray spaces and periods). Clean them up in config, or ask her to rename them in Setmore, if she wants.
+
+From Part 3 on, price and length are read from Setmore. The table above is also the mock data in mock mode.
 
 ### Time
 
@@ -605,15 +620,15 @@ export const shop = {
 
   bookingUrl: "https://jaribubarbershopltd.setmore.com/",  // QR code target
 
-  // Order = order on screen. setmoreKey is filled in during Part 3 (from the probe).
+  // Order = order on screen: the six main walk-in services first, then the rest in her
+  // Setmore order (all 22, see section 3). setmoreKey is filled in during Part 3 (from the probe).
   // mock = used only when SETMORE_MODE=mock.
   services: [
-    { id: "haircut",   label: "Haircut",         setmoreKey: "", mock: { priceCents: 3500, durationMin: 30 } },
-    { id: "skin-fade", label: "Skin fade",       setmoreKey: "", mock: { priceCents: 4500, durationMin: 45 } },
-    { id: "buzz-cut",  label: "Buzz cut",        setmoreKey: "", mock: { priceCents: 2500, durationMin: 15 } },
-    { id: "beard",     label: "Beard & line-up", setmoreKey: "", mock: { priceCents: 3000, durationMin: 23 } },
-    { id: "kids",      label: "Kids (5–10)",     setmoreKey: "", mock: { priceCents: 3000, durationMin: 20 } },
-    { id: "seniors",   label: "Seniors 65+",     setmoreKey: "", mock: { priceCents: 3000, durationMin: 20 } },
+    { id: "haircut",   label: "Barber basic",         setmoreKey: "", mock: { priceCents: 3500, durationMin: 30 } },
+    { id: "skin-fade", label: "Skin fade",            setmoreKey: "", mock: { priceCents: 4500, durationMin: 45 } },
+    { id: "buzz-cut",  label: "Buzz cut",             setmoreKey: "", mock: { priceCents: 2500, durationMin: 15 } },
+    { id: "beard",     label: "Beard Trim & Line-up", setmoreKey: "", mock: { priceCents: 3000, durationMin: 23 } },
+    // … the other 18 services from the table in section 3, in the same shape
   ],
 } as const;
 ```
