@@ -98,6 +98,7 @@ export default function KioskPage() {
   const [services, setServices] = useState<ServiceDTO[] | null>(null);
   const [slots, setSlots] = useState<SlotDTO[] | null>(null);
   const latestSlotsRequest = useRef(0);
+  const screenBox = useRef<HTMLDivElement>(null);
   const online = useOnline();
   const { screen } = state;
 
@@ -108,6 +109,13 @@ export default function KioskPage() {
   const wasHidden = useRef(false);
   useEffect(() => {
     screenRef.current = screen;
+  }, [screen]);
+
+  // Screen readers: start each new screen at its heading.
+  useEffect(() => {
+    const heading = screenBox.current?.querySelector("h1");
+    heading?.setAttribute("tabindex", "-1");
+    heading?.focus({ preventScroll: true });
   }, [screen]);
 
   useEffect(() => {
@@ -298,7 +306,11 @@ export default function KioskPage() {
   return (
     <>
       {!online && <Banner />}
-      <div key={screen} className="flex flex-1 flex-col animate-fade motion-reduce:animate-none">
+      <div
+        key={screen}
+        ref={screenBox}
+        className="flex flex-1 flex-col animate-fade motion-reduce:animate-none"
+      >
         {renderScreen()}
       </div>
     </>

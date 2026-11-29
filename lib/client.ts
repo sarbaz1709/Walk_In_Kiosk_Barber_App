@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 // Every request from the kiosk page gives up after this long (section 9).
-export const FETCH_TIMEOUT_MS = 10_000;
+const FETCH_TIMEOUT_MS = 10_000;
 
 export function timeoutSignal() {
   return AbortSignal.timeout(FETCH_TIMEOUT_MS);

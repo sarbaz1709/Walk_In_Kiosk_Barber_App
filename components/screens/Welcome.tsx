@@ -28,7 +28,9 @@ export function Welcome({ status, onStart }: WelcomeProps) {
 
       {isOpen && (
         <div className="mt-12">
-          <Button onClick={onStart}>Book a walk-in →</Button>
+          <Button onClick={onStart}>
+            Book a walk-in <span aria-hidden="true">→</span>
+          </Button>
         </div>
       )}
 

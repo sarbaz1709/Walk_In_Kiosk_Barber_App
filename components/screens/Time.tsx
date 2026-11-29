@@ -17,14 +17,16 @@ export function Time({ backLabel, slots, notice, onPick, onBack }: TimeProps) {
   return (
     <Screen title="Pick a time today" onBack={onBack} backLabel={backLabel}>
       {notice === "taken" && (
-        <p className="mb-8 text-body">That time was just taken. Please pick another.</p>
+        <p role="status" className="mb-8 text-body">
+          That time was just taken. Please pick another.
+        </p>
       )}
 
       {slots === null && (
         <>
           <div className="grid grid-cols-3 gap-4">
             {PLACEHOLDERS.map((box) => (
-              <div key={box} className="min-h-20 rounded-tile bg-surface" />
+              <div key={box} aria-hidden="true" className="min-h-20 rounded-tile bg-surface" />
             ))}
           </div>
           <p className="mt-8 text-body text-muted">Checking today&apos;s schedule…</p>

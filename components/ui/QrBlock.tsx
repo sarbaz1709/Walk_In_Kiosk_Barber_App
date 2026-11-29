@@ -9,7 +9,7 @@ export function QrBlock() {
         size={112}
         fgColor="var(--color-ink)"
         bgColor="var(--color-bg)"
-        title="Book another day"
+        aria-hidden="true"
       />
       <div>
         <p className="text-body">Book another day</p>

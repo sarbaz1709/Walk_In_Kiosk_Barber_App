@@ -13,7 +13,11 @@ export function Screen({ title, onBack, backLabel = "Back", children }: ScreenPr
     <main className="flex min-h-dvh w-full flex-1 flex-col p-12">
       {onBack && (
         <div className="mb-6">
-          <Button variant="ghost" onClick={onBack}>
+          <Button
+            variant="ghost"
+            onClick={onBack}
+            aria-label={backLabel === "Back" ? undefined : `Back, ${backLabel}`}
+          >
             <svg
               aria-hidden="true"
               width="32"

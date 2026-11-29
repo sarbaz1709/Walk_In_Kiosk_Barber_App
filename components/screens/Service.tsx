@@ -16,7 +16,7 @@ export function Service({ services, onPick, onBack }: ServiceProps) {
       <div className="grid grid-cols-2 gap-4">
         {services === null &&
           PLACEHOLDERS.map((box) => (
-            <div key={box} className="min-h-28 rounded-tile bg-surface" />
+            <div key={box} aria-hidden="true" className="min-h-28 rounded-tile bg-surface" />
           ))}
         {services?.map((service) => (
           <OptionTile
