@@ -3,10 +3,11 @@ import { requireAdmin } from "@/lib/admin-auth";
 
 // The frame of every admin page: the title prerenders; the content streams in behind
 // <Suspense> because it reads the login cookie and the database (Next.js Cache Components).
-export function AdminPage({ title, children }: { title: string; children: ReactNode }) {
+// Pages whose title depends on the URL (new vs edit) render their own <h1> inside.
+export function AdminPage({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <>
-      <h1 className="mb-6 text-title">{title}</h1>
+      {title && <h1 className="mb-6 text-title">{title}</h1>}
       <Suspense fallback={<Placeholder />}>{children}</Suspense>
     </>
   );

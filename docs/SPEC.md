@@ -325,7 +325,7 @@ One form: Service (select), Staff (select, includes "Anyone"), Day (date input),
 
 **Services (`/admin/services`)**
 
-A list in display order: name, "45 min · $45", "Hidden" when not active, and the staff who do it. Each row has ↑ ↓ to reorder and links to edit. "+ Add service" at the top.
+A list in display order: name, "45 min · $45", "Hidden" when not active, and the staff who do it ("No staff" when nobody). Each row has ↑ ↓ to reorder and links to edit. "+ Add service" at the top. Empty: "No services yet."
 
 **Edit service (`/admin/services/[id]`, or `/new`)**
 
@@ -340,15 +340,20 @@ A list in display order: name, "45 min · $45", "Hidden" when not active, and th
 
 Buttons: "Save" and, for an existing service, "Delete service" with "Delete Skin fade? Past bookings keep their details." Deleting is always allowed: bookings keep a copy of the service name and price.
 
+Page title "New service" or "Edit service". Hints: Price "Optional. Leave it empty to show no price."; Clean-up time "Blocks time after each booking. Customers don't see it." With no staff yet: "Add staff first, then choose who does it." Inactive staff show "· Hidden" after their name. Saving goes back to the list. Field errors: Name "Enter a name of up to 60 characters.", Length "Enter a whole number of minutes from 5 to 480.", Price "Enter an amount from 0 to 10,000, or leave it empty.", Clean-up "Enter a whole number of minutes from 0 to 120.", and "Please fix the fields above." under Save. An unknown id shows the not-found page.
+
+**Delete confirm (services and staff):** the question, then "Yes, delete" (danger) and "Keep it" (ghost).
+
 **Staff (`/admin/staff`)**
 
-A list in display order: name, "Hidden" when not active, the number of services. ↑ ↓ to reorder, link to edit, "+ Add staff member".
+A list in display order: name, "Hidden" when not active, the number of services ("No services", "1 service", "3 services"). ↑ ↓ to reorder, link to edit, "+ Add staff member". Empty: "No staff yet."
 
 **Edit staff member (`/admin/staff/[id]`, or `/new`)**
 
 - Name (1–40 characters), "Takes bookings" checkbox (active), services checkboxes.
 - **Weekly hours:** one row per weekday, Monday first. Each day is "Closed" or one or more ranges, e.g. "10:00 – 13:00" and "14:00 – 18:00" (time inputs, 5-minute steps). "+ Add hours" adds a range; "×" removes one. Ranges on a day can't overlap and each must start before it ends.
 - "Delete staff member" with "Delete Alex? This can't be undone." Blocked while they have upcoming bookings: "Alex has upcoming bookings. Cancel them first."
+- Page title "New staff member" or "Edit staff member". "+ Add hours" on a closed day adds 09:00 – 17:00; on a day with hours it adds a range starting an hour after the last one ends. Errors under the day: "Each range must start before it ends.", "Ranges on the same day can't overlap.", "Enter times like 09:00."; name: "Enter a name of up to 40 characters." With no services yet: "No services yet." Saving goes back to the list.
 
 **Time off (`/admin/time-off`)**
 

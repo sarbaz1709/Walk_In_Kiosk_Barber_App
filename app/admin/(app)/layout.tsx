@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { logout } from "@/app/admin/actions";
-import { AdminTabs } from "@/components/admin/AdminTabs";
+import { AdminTabs, TabLinks } from "@/components/admin/AdminTabs";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getSettings } from "@/lib/settings";
 
@@ -30,7 +30,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </button>
             </form>
           </div>
-          <AdminTabs />
+          <Suspense fallback={<TabLinks pathname={null} />}>
+            <AdminTabs />
+          </Suspense>
         </div>
       </header>
       <main className="mx-auto w-full max-w-[960px] flex-1 px-5 py-6 sm:px-8">{children}</main>

@@ -16,13 +16,13 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-// The admin tabs (spec 3.2). On a phone the row scrolls sideways.
-export function AdminTabs() {
-  const pathname = usePathname();
+// The admin tabs (spec 3.2). On a phone the row scrolls sideways. With no pathname
+// (while the URL is still being read) none is highlighted.
+export function TabLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="Admin" className="-mb-px flex gap-1 overflow-x-auto">
       {TABS.map((tab) => {
-        const active = isActive(pathname, tab.href);
+        const active = pathname !== null && isActive(pathname, tab.href);
         return (
           <Link
             key={tab.href}
@@ -38,4 +38,9 @@ export function AdminTabs() {
       })}
     </nav>
   );
+}
+
+// Reads the URL, so the layout renders it inside <Suspense> (Cache Components).
+export function AdminTabs() {
+  return <TabLinks pathname={usePathname()} />;
 }

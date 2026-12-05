@@ -3,9 +3,14 @@ import {
   availabilityQuery,
   bookingSchema,
   customerName,
+  dayRangesError,
+  formErrors,
   invalidFields,
   phone,
+  serviceSchema,
   settingsSchema,
+  STAFF_ERRORS,
+  staffSchema,
 } from "./validation";
 
 const SERVICE = "0f8b6c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b";
@@ -114,6 +119,116 @@ describe("settingsSchema", () => {
   });
 });
 
+describe("serviceSchema", () => {
+  const form = {
+    name: "Skin fade",
+    durationMin: "45",
+    price: "45",
+    bufferMin: "0",
+    staffIds: [STAFF],
+    active: true,
+  };
+  const failed = (change: Record<string, unknown>) => {
+    const result = serviceSchema.safeParse({ ...form, ...change });
+    return result.success ? [] : invalidFields(result.error);
+  };
+
+  it("turns the form into database values", () => {
+    expect(serviceSchema.parse(form)).toEqual({
+      ...form,
+      durationMin: 45,
+      price: 4500,
+      bufferMin: 0,
+    });
+  });
+
+  it.each([
+    ["45", 4500],
+    ["12.5", 1250],
+    ["12.50", 1250],
+    ["$19.99", 1999],
+    ["0", 0],
+    ["10,000", 1000000],
+    ["", null],
+  ])("reads price %j as %j", (price, cents) => {
+    expect(serviceSchema.parse({ ...form, price }).price).toBe(cents);
+  });
+
+  it.each([
+    [{ name: "" }, "name"],
+    [{ durationMin: "4" }, "durationMin"],
+    [{ durationMin: "481" }, "durationMin"],
+    [{ price: "12.345" }, "price"],
+    [{ price: "10000.01" }, "price"],
+    [{ price: "free" }, "price"],
+    [{ bufferMin: "121" }, "bufferMin"],
+    [{ staffIds: ["alex"] }, "staffIds"],
+  ])("rejects %j", (change, field) => {
+    expect(failed(change)).toEqual([field]);
+  });
+});
+
+describe("dayRangesError", () => {
+  const r = (startTime: string, endTime: string) => ({ startTime, endTime });
+
+  it("accepts no ranges, one, or several that don't overlap (touching is fine)", () => {
+    expect(dayRangesError([])).toBeNull();
+    expect(dayRangesError([r("09:00", "17:00")])).toBeNull();
+    expect(dayRangesError([r("14:00", "18:00"), r("10:00", "14:00")])).toBeNull();
+  });
+
+  it("rejects a range that doesn't start before it ends", () => {
+    expect(dayRangesError([r("13:00", "10:00")])).toBe("Each range must start before it ends.");
+    expect(dayRangesError([r("10:00", "10:00")])).toBe("Each range must start before it ends.");
+  });
+
+  it("rejects overlapping ranges", () => {
+    expect(dayRangesError([r("10:00", "13:00"), r("12:30", "18:00")])).toBe(
+      "Ranges on the same day can't overlap.",
+    );
+  });
+
+  it("rejects times that aren't HH:mm", () => {
+    expect(dayRangesError([r("9:00", "17:00")])).toBe("Enter times like 09:00.");
+    expect(dayRangesError([r("09:00", "24:00")])).toBe("Enter times like 09:00.");
+  });
+});
+
+describe("staffSchema", () => {
+  const form = {
+    name: "Alex",
+    active: true,
+    serviceIds: [SERVICE],
+    hours: [
+      { weekday: 1, startTime: "09:00", endTime: "12:00" },
+      { weekday: 1, startTime: "13:00", endTime: "17:00" },
+    ],
+  };
+
+  it("accepts a valid staff member", () => {
+    expect(staffSchema.safeParse(form).success).toBe(true);
+  });
+
+  it("reports hours problems per weekday, with their own message", () => {
+    const result = staffSchema.safeParse({
+      ...form,
+      name: "",
+      hours: [
+        ...form.hours,
+        { weekday: 3, startTime: "18:00", endTime: "10:00" },
+        { weekday: 1, startTime: "11:00", endTime: "14:00" },
+      ],
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(formErrors(result.error, STAFF_ERRORS)).toEqual({
+      name: "Enter a name of up to 40 characters.",
+      "hours.1": "Ranges on the same day can't overlap.",
+      "hours.3": "Each range must start before it ends.",
+    });
+  });
+});
+
 describe("availabilityQuery", () => {
   it("needs a service id and a staff choice", () => {
     expect(availabilityQuery.safeParse({ service: SERVICE, staff: "any" }).success).toBe(true);
@@ -123,12 +238,19 @@ describe("availabilityQuery", () => {
 });
 
 describe("customer name", () => {
-  it.each(["Carlos", "Carlos Mendes", "Mary-Jo", "O'Neil", "O’Neil", "José", "Zoë", "J. R. Smith", "A"])(
-    "accepts %s",
-    (name) => {
-      expect(customerName.safeParse(name).success).toBe(true);
-    },
-  );
+  it.each([
+    "Carlos",
+    "Carlos Mendes",
+    "Mary-Jo",
+    "O'Neil",
+    "O’Neil",
+    "José",
+    "Zoë",
+    "J. R. Smith",
+    "A",
+  ])("accepts %s", (name) => {
+    expect(customerName.safeParse(name).success).toBe(true);
+  });
 
   it("trims surrounding spaces", () => {
     expect(customerName.parse("  Ana  ")).toBe("Ana");
