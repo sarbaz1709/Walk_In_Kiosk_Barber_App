@@ -153,6 +153,27 @@ export const STAFF_ERRORS = {
   hours: "Something went wrong. Please try again.",
 };
 
+// Admin "Time off" (spec 3.2). Dates and times are in the business's zone; the action
+// turns them into moments and checks that To is after From.
+export const timeOffSchema = z.object({
+  staffId: z.union([z.literal("everyone"), z.uuid()]),
+  fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  fromTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  toTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  note: z.string().trim().max(60),
+});
+
+export const TIME_OFF_ERRORS = {
+  staffId: "Pick who from the list.",
+  fromDate: "Pick a start date.",
+  fromTime: "Pick a start time.",
+  toDate: "Pick an end date.",
+  toTime: "Pick an end time.",
+  note: "Keep the note to 60 characters.",
+  order: "To must be after From.",
+};
+
 // Field errors for a failed admin form: the field's fixed message, or for weekly
 // hours ("hours.<weekday>") the specific message from dayRangesError.
 export function formErrors(

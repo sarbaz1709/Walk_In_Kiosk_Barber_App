@@ -43,6 +43,28 @@ export function longDateLabel(time: DateTime) {
   return time.toFormat("cccc, LLLL d", { locale });
 }
 
+// "2026-12-08" plus n days (n may be negative), by the calendar.
+export function addDays(date: string, days: number, zone: string) {
+  return dateOf(atTime(date, "12:00", zone).plus({ days }));
+}
+
+// A real "YYYY-MM-DD" date (e.g. from the URL), or null.
+export function validDate(value: string | null | undefined, zone: string): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const day = atTime(value, "12:00", zone);
+  return day.isValid && dateOf(day) === value ? value : null;
+}
+
+// The admin day view's title (spec 3.2): "Today, Sat Dec 5", "Tomorrow, Sun Dec 6", "Tue Dec 8".
+export function dayTitle(date: string, zone: string, now: DateTime) {
+  const short = atTime(date, "12:00", zone).toFormat("ccc LLL d", { locale });
+  const today = dateOf(now.setZone(zone));
+  if (date === today) return `Today, ${short}`;
+  if (date === addDays(today, 1, zone)) return `Tomorrow, ${short}`;
+  if (date === addDays(today, -1, zone)) return `Yesterday, ${short}`;
+  return short;
+}
+
 // Labels for one day chip (spec section 3.1): "Today" / "Tomorrow" / "Tue", "Dec 8",
 // and the long form for the Done screen.
 export function dayLabels(date: string, zone: string, now: DateTime) {

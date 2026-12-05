@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  addDays,
   atTime,
   dateOf,
   dayLabels,
+  dayTitle,
+  validDate,
   fromDbTime,
   nowIn,
   parseIn,
@@ -63,6 +66,29 @@ describe("time helpers", () => {
       dateLabel: "Dec 9",
       longLabel: "Wednesday, December 9",
     });
+  });
+
+  it("adds days by the calendar, across months and daylight saving", () => {
+    expect(addDays("2026-12-31", 1, EDMONTON)).toBe("2027-01-01");
+    expect(addDays("2026-12-01", -1, EDMONTON)).toBe("2026-11-30");
+    expect(addDays("2027-03-13", 1, TORONTO)).toBe("2027-03-14");
+    expect(addDays("2027-03-14", 1, TORONTO)).toBe("2027-03-15");
+  });
+
+  it("accepts only real dates from the URL", () => {
+    expect(validDate("2026-12-08", EDMONTON)).toBe("2026-12-08");
+    expect(validDate("2026-02-30", EDMONTON)).toBeNull();
+    expect(validDate("2026-12-8", EDMONTON)).toBeNull();
+    expect(validDate("tomorrow", EDMONTON)).toBeNull();
+    expect(validDate(null, EDMONTON)).toBeNull();
+  });
+
+  it("titles the admin day view", () => {
+    const now = atTime("2026-12-05", "23:30", EDMONTON); // Saturday night
+    expect(dayTitle("2026-12-05", EDMONTON, now)).toBe("Today, Sat Dec 5");
+    expect(dayTitle("2026-12-06", EDMONTON, now)).toBe("Tomorrow, Sun Dec 6");
+    expect(dayTitle("2026-12-04", EDMONTON, now)).toBe("Yesterday, Fri Dec 4");
+    expect(dayTitle("2026-12-08", EDMONTON, now)).toBe("Tue Dec 8");
   });
 
   it("labels midnight and noon", () => {

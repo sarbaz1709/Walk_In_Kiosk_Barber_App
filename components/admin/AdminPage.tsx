@@ -1,5 +1,4 @@
 import { Suspense, type ReactNode } from "react";
-import { requireAdmin } from "@/lib/admin-auth";
 
 // The frame of every admin page: the title prerenders; the content streams in behind
 // <Suspense> because it reads the login cookie and the database (Next.js Cache Components).
@@ -21,10 +20,4 @@ export function Placeholder() {
       <div className="h-14 rounded-field bg-surface" />
     </div>
   );
-}
-
-// For tabs that come in later prompts.
-export async function ComingSoon() {
-  await requireAdmin();
-  return <p className="text-body text-muted">Coming soon</p>;
 }

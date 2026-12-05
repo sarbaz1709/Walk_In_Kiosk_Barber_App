@@ -318,10 +318,14 @@ Ana · (403) 555-0111
 - The phone number is a `tel:` link.
 - "Arrived" marks the customer as checked in and shows "✓ Arrived". "Cancel" asks "Cancel Carlos's booking?" with "Yes, cancel" / "Keep it".
 - Empty day: "No bookings on this day."
+- Title: "Today, Sat Dec 5", "Tomorrow, Sun Dec 6", "Yesterday, Fri Dec 4", otherwise "Tue Dec 8". The "Today" link shows only on other days. ‹ › are labelled "Previous day" / "Next day". A bad `date` in the URL falls back to today.
+- Only "booked" rows have Arrived and Cancel; an arrived booking can't be cancelled.
 
 **New booking (`/admin/bookings/new`)**
 
 One form: Service (select), Staff (select, includes "Anyone"), Day (date input), Time (select, filled from the same availability as the public page once the first three are set), Name, Phone. Button "Book". On success, back to Bookings on that date. The owner skips the minimum-notice and how-far-ahead limits but still can't book outside hours or over another booking.
+
+Copy: selects start on "Pick a service" / "Pick a time"; under Time: "Pick a service and a day first.", "Checking open times…" or "No open times on this day."; the Day input allows today to a year ahead. Book reads "Booking…" while saving. Errors: "Pick a service.", "Pick who.", "Pick a time.", "Enter a name using letters, spaces, hyphens, apostrophes or periods.", "Enter 10 digits.", and under the button "That time was just taken. Please pick another." (the time list refreshes). With no bookable services: "Add a service and the staff who do it first."
 
 **Services (`/admin/services`)**
 
@@ -359,7 +363,8 @@ A list in display order: name, "Hidden" when not active, the number of services 
 
 - A list of upcoming and current time off: who ("Everyone" or a name), from, to, note, and "Remove".
 - "+ Add time off": Who (Everyone or a staff member), From (date + time), To (date + time), Note (optional, 60 characters). To must be after From.
-- Existing bookings inside new time off are not cancelled. The form shows "Alex has 2 bookings during this time." so the owner can cancel them by hand.
+- Existing bookings inside new time off are not cancelled. The form shows "Alex has 2 bookings during this time." so the owner can cancel them by hand. For Everyone: "There are 2 bookings during this time." ("There is 1 booking…"). It updates as the form changes.
+- Copy: list rows "Alex · Tue, Dec 8 · 12:00 PM – 2:00 PM" (both dates when it spans days), the note under it; empty: "No upcoming time off." Form defaults: Everyone, today 09:00 to today 17:00. Field "Note (optional)". Button "Add time off", then "Added." Errors: "To must be after From.", "Keep the note to 60 characters.", "Pick a start date." / "Pick a start time." / "Pick an end date." / "Pick an end time.", "Pick who from the list."
 
 **Settings (`/admin/settings`)**
 
