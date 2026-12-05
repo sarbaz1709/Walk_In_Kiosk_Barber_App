@@ -294,7 +294,7 @@ Password
 [ Log in ]
 ```
 
-Wrong password: "Wrong password." Too many tries: "Too many tries. Please wait 15 minutes."
+Wrong password: "Wrong password." Too many tries: "Too many tries. Please wait 15 minutes." `ADMIN_PASSWORD` or `SESSION_SECRET` missing or too short: "Login isn't set up yet." (and the server log says which variables are needed).
 
 **Bookings (`/admin`, the default tab)**
 
@@ -369,8 +369,20 @@ A list in display order: name, "Hidden" when not active, the number of services.
 | Time step (minutes) | 15 | 5, 10, 15, 20, 30 or 60 |
 
 - Under Time zone: "Changing this moves your weekly hours to the new zone. Existing bookings keep their times."
-- **Your booking page:** the full URL of `/`, a "Copy link" button and a QR code (react-qr-code) with "Print this and put it by your door or counter."
-- **Demo data:** only shown when there are no services and no staff. "Load demo data" fills in a sample business (see section 7). Hidden again once anything exists.
+- Under Contact phone: "Optional. Shown to customers on the booking page."
+- **Save** (primary). Under it: "Saved." on success, "Please fix the fields above." when refused. Field errors:
+
+  | Field | Error |
+  | --- | --- |
+  | Business name | "Enter a name of up to 60 characters." |
+  | Time zone | "Pick a time zone from the list." |
+  | Contact phone | "Enter 10 digits, or leave it empty." |
+  | Minimum notice | "Enter a whole number from 0 to 10,080." |
+  | Book up to | "Enter a whole number from 1 to 365." |
+  | Time step | "Pick one of the options." |
+
+- **Your booking page:** the full URL of `/`, a "Copy link" button (reads "Copied" for 2 seconds after a tap) and a QR code (react-qr-code) with "Print this and put it by your door or counter."
+- **Demo data:** only shown when there are no services and no staff. Text: "Fills in a sample business with three staff, six services and weekly hours, so you can try the booking page straight away." and the "Load demo data" button, which fills in the sample business (see section 7). Hidden again once anything exists.
 
 ## 4. Design system
 
@@ -816,7 +828,7 @@ Three things must never happen: someone other than the owner sees customer detai
 
 - `ADMIN_PASSWORD` is compared with a timing-safe comparison of SHA-256 hashes, so length doesn't leak.
 - At most 5 failed logins per IP per 15 minutes (in memory).
-- On success, set an `admin` cookie: `<expiry>.<HMAC-SHA256(expiry, SESSION_SECRET)>`, `httpOnly`, `Secure` (except on localhost), `SameSite=Lax`, `Path=/admin`, 30 days. `requireAdmin()` checks the signature (timing-safe) and the expiry and redirects to `/admin/login` otherwise.
+- On success, set an `admin` cookie: `<expiry>.<HMAC-SHA256(expiry, SESSION_SECRET)>`, `httpOnly`, `Secure` whenever the request came over HTTPS (always on Vercel; plain http only in local development, including on a phone over Wi-Fi), `SameSite=Lax`, `Path=/admin`, 30 days. `requireAdmin()` checks the signature (timing-safe) and the expiry and redirects to `/admin/login` otherwise. It calls `connection()` first: with Cache Components the check must run per request, never in a prerender. The parts of admin pages that call it sit inside `<Suspense>`, so a visitor who isn't logged in gets a streamed redirect to the login page (HTTP 200 with a refresh) and none of the page's content. `SESSION_SECRET` must be at least 32 characters.
 - Every admin page **and** every admin server action calls `requireAdmin()`. Server actions get Next.js's built-in origin check against cross-site posts.
 - To change the password or log out every device: change the env var (and `SESSION_SECRET`) in Vercel and redeploy.
 

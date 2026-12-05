@@ -5,6 +5,7 @@ import {
   customerName,
   invalidFields,
   phone,
+  settingsSchema,
 } from "./validation";
 
 const SERVICE = "0f8b6c1e-3a4d-4e5f-8a9b-1c2d3e4f5a6b";
@@ -56,6 +57,60 @@ describe("bookingSchema", () => {
 
   it("accepts a UTC start", () => {
     expect(rejected({ ...valid, start: "2026-12-08T20:15:00Z" })).toEqual([]);
+  });
+});
+
+describe("settingsSchema", () => {
+  const form = {
+    businessName: "  Northside Studio ",
+    timezone: "America/Edmonton",
+    contactPhone: "(403) 555-0100",
+    bookingOpen: true,
+    minNoticeMin: "60",
+    maxDaysAhead: "30",
+    stepMin: "15",
+  };
+  const failed = (change: Record<string, unknown>) => {
+    const result = settingsSchema.safeParse({ ...form, ...change });
+    return result.success ? [] : invalidFields(result.error);
+  };
+
+  it("turns the form into database values", () => {
+    expect(settingsSchema.parse(form)).toEqual({
+      businessName: "Northside Studio",
+      timezone: "America/Edmonton",
+      contactPhone: "+14035550100",
+      bookingOpen: true,
+      minNoticeMin: 60,
+      maxDaysAhead: 30,
+      stepMin: 15,
+    });
+  });
+
+  it("allows an empty contact phone", () => {
+    expect(settingsSchema.parse({ ...form, contactPhone: "" }).contactPhone).toBeNull();
+  });
+
+  it.each([
+    [{ businessName: "   " }, "businessName"],
+    [{ businessName: "x".repeat(61) }, "businessName"],
+    [{ timezone: "Mars/Olympus" }, "timezone"],
+    [{ contactPhone: "555-0100" }, "contactPhone"],
+    [{ minNoticeMin: "-5" }, "minNoticeMin"],
+    [{ minNoticeMin: "10081" }, "minNoticeMin"],
+    [{ minNoticeMin: "1.5" }, "minNoticeMin"],
+    [{ minNoticeMin: "" }, "minNoticeMin"],
+    [{ maxDaysAhead: "0" }, "maxDaysAhead"],
+    [{ maxDaysAhead: "366" }, "maxDaysAhead"],
+    [{ stepMin: "7" }, "stepMin"],
+    [{ bookingOpen: "on" }, "bookingOpen"],
+  ])("rejects %j", (change, field) => {
+    expect(failed(change)).toEqual([field]);
+  });
+
+  it("accepts the limits", () => {
+    expect(failed({ minNoticeMin: "0", maxDaysAhead: "365", stepMin: "60" })).toEqual([]);
+    expect(failed({ minNoticeMin: "10080", maxDaysAhead: "1", stepMin: "5" })).toEqual([]);
   });
 });
 

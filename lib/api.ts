@@ -28,6 +28,10 @@ export function serverError(route: string, error: unknown) {
 }
 
 // The caller's IP for rate limits. On Vercel the first x-forwarded-for entry is the client.
+export function ipFromHeaders(headers: Headers) {
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
+
 export function clientIp(request: Request) {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  return ipFromHeaders(request.headers);
 }
