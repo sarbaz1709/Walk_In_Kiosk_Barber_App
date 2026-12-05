@@ -1,270 +1,382 @@
-# Walk-in Kiosk — Build Spec & Iteration Plan
+# Booking App — Build Spec & Iteration Plan
 
-Nov 18, 2026 · @Sarbaz
+Dec 5, 2026 · @Sarbaz · v2
+
+"Booking App" is a working name. Change it here, in `CLAUDE.md` and in `app/layout.tsx` whenever you pick a real one.
 
 ## How to use this document
 
-Build the app in seven parts (0–6), one part per coding session. Parts 1 and 2 run on fake data, so you can start coding before Setmore approves API access.
+This is v2 of the spec. v1 was a today-only walk-in kiosk for one barbershop, backed by Setmore. That version is finished and lives in git history (last v1 commit: `970327e`). v2 turns it into a general booking app that any small business can run, and replaces Setmore with its own database.
 
-1. Export this doc as Markdown and save it in your repo as `docs/SPEC.md`. When a decision changes, update the spec. The spec is the source of truth, not the chat history.
-2. Start every AI coding session by pasting the **Master context prompt** (Appendix). It tells the agent to read `docs/SPEC.md` and build only the current part.
-3. Paste the prompt for the part you're on (Build plan). Bigger parts have 2–3 prompts: send one, test, then send the next.
-4. Check the part's **Done when** list yourself before moving on. Commit after every working step, so you always have a save point to roll back to.
-5. If the agent wants to add a library, a database or a screen that isn't in this spec, say no, or update the spec first.
+1. This file is the source of truth, not the chat history. When a decision changes, update the spec first, then the code.
+2. `CLAUDE.md` holds the **Master context prompt** (Appendix A). Claude Code reads it at the start of every session.
+3. Send the prompts in the Build plan (section 13) one at a time. Test and commit between prompts.
+4. Check each Part's **Done when** list yourself before moving on.
+5. If the agent wants to add a package, a table or a screen that isn't in this spec, say no, or update the spec first.
 
-Sections 1–12 describe **what** to build. The Build plan says **in what order**. Anything marked **VERIFY** is a fact to confirm against Setmore's official docs before you rely on it.
+Sections 1–12 describe **what** to build. Section 13 says **in what order**. Anything marked **VERIFY** is a fact to confirm against official docs before relying on it.
 
-| Part | What you build | Needs Setmore API access? |
-| --- | --- | --- |
-| 0 | Accounts, API access request, empty repo | Request only |
-| 1 | Kiosk screens on mock data | No |
-| 2 | Slot engine, unit tests, API routes (mock) | No |
-| 3 | Live Setmore integration | Yes |
-| 4 | Kiosk hardening: security, errors, idle reset | Yes |
-| 5 | Polish, deploy, pilot week | Yes |
-| 6+ | Backlog of optional features | Depends |
+| Part | What you build |
+| --- | --- |
+| 1 | Remove the kiosk and Setmore code, add the database |
+| 2 | Slot engine v2 (staff, hours, time off, buffers), tests first |
+| 3 | Public booking page, booking API, manage/cancel page |
+| 4 | Owner admin: login, settings, services, staff, hours, bookings, time off |
+| 5 | Polish, hardening, README, deploy |
+| 6+ | Backlog of optional features |
 
 ## 1. Overview
 
-The kiosk lets a walk-in book the next free time on an iPad in about 15 seconds and writes it straight into the barber's Setmore calendar, so she never has to track who came in first.
+A small business (a barbershop, a salon, a physio clinic, a tutor, a repair shop) sets up its staff, services and opening hours, and gets a public booking page. Customers open the page on their phone, pick a service, a person (or "Anyone") and an open time, enter their name and phone number, and they're booked. The owner sees every booking in a simple day view, checks customers in when they arrive, and can add, cancel or block time.
 
-**Client:** Jaribu Barbershop Ltd, Carrington, Calgary. One barber, open daily 10:00–21:00. Today all bookings live in Setmore: online bookings plus phone bookings she enters herself.
+**One business per install.** Each business gets its own deployed copy of the app with its own database and one owner password. A second business means a second deploy, not more code. (Many businesses on one site is a backlog item.)
 
-**Problem:** Walk-ins either book themselves on the Setmore page (slow, many steps) or she has to remember who walked in first while she's cutting hair.
+**In scope (v2)**
 
-**Solution:** An iPad at the door runs a web app. A walk-in picks a service and sees only today's open start times, with Setmore appointments and earlier walk-ins already excluded. They enter a first name and phone number and tap Book. The app creates a normal Setmore appointment, which shows up in her Setmore app like any other booking. She doesn't have to do anything.
+- Public booking page: service → staff (or "Anyone") → day and time → name and phone → done
+- A manage link for each booking, where the customer can cancel, plus "Add to calendar"
+- Owner admin behind a password:
+  - **Bookings:** a day view per staff member; mark a customer as arrived (check-in), cancel, add a booking for a phone-in customer
+  - **Services:** name, length, price, clean-up time, who does it, order, show/hide
+  - **Staff:** name, the services they do, weekly hours (more than one range per day, so breaks are just gaps)
+  - **Time off:** for one person or for everyone (holidays, closures)
+  - **Settings:** business name, time zone, contact phone, booking on/off, minimum notice, how far ahead, time step, a printable QR code of the booking page
+- Our own Postgres database; double bookings are blocked by the database itself
+- Demo data the owner can load with one tap on an empty install
 
-**In scope (v1)**
+**Out of scope (v2)**
 
-- Today-only booking for one barber (one Setmore staff member)
-- A button for every one of her Setmore services (22), each mapped to a Setmore service, with the main walk-in services first
-- Open start times calculated from Setmore appointments, her hours and the service length
-- Each booking written to Setmore (a customer plus an appointment)
-- A fallback message when Setmore can't be reached
-- A QR code to her Setmore page for booking another day
-
-**Out of scope (v1)**
-
-- Our own database: Setmore is the only source of truth
-- A barber dashboard: she keeps using Setmore
-- Payments, customer accounts, cancelling from the kiosk, multiple barbers, booking future days
-- Our own text messages: Setmore's confirmations and reminders, if she has them on, cover this
+- Email or text confirmations and reminders (the customer gets an on-screen confirmation, a manage link and a calendar file)
+- Payments and deposits, customer accounts, rescheduling (cancel and book again instead)
+- Staff logins (only the owner logs in), many businesses per install
+- Group bookings or classes, recurring appointments, other languages, phone numbers outside North America
+- The v1 iPad kiosk (it's in the backlog as an optional "walk-in mode")
 
 **Design principles**
 
 1. **Fewest screens, fewest fields.** Each screen does one thing. A new field or screen needs a strong reason.
-2. **Setmore is the single source of truth.** We never store appointments ourselves.
-3. **Calm over clever.** Black, white and one accent colour, big type, no animation beyond a short fade.
-4. **Fail safe.** If anything breaks, the kiosk says "Please let the barber know you're here." The shop never stops working.
-5. **Config over code.** Shop-specific values (name, hours, services) live in one config file, so a second shop is a new config, not a new app.
+2. **The database is the single source of truth.** No second calendar to sync.
+3. **The database prevents double booking.** App checks are for nice messages; a database constraint is the guarantee.
+4. **Calm over clever.** Black, white, big type, no animation beyond a short fade.
+5. **Settings over code.** Everything business-specific is edited in the admin, never in code.
 
 ## 2. User flows
 
-The walk-in is the only person who uses the kiosk. The barber keeps working from her Setmore calendar exactly as she does today.
+Two kinds of people use the app: **customers** on the public booking page (`/`) and the **owner** in the admin (`/admin`).
 
-**Walk-in: happy path**
+**Customer: happy path**
 
-1. **Welcome** → tap "Book a walk-in".
-2. **Service** → tap a service, e.g. "Skin fade · $45".
-3. **Time** → the app loads today's open start times for that service. The earliest is highlighted, and "Now" appears if she's free right now. Tap one.
-4. **Details** → a summary at the top ("Skin fade · 2:15 PM"), then first name and phone number (10 digits). Tap "Book 2:15 PM".
-5. The server checks the time is still free, then creates the Setmore customer and appointment.
-6. **Done** → "You're booked, Carlos." The kiosk goes back to Welcome after 10 seconds.
+1. **Service** → tap a service, e.g. "Skin fade · 45 min · $45".
+2. **Staff** → tap "Anyone" or a person. Skipped automatically when only one person does that service.
+3. **Time** → a row of days that have open times, the first one selected, and a grid of that day's times. Tap a time.
+4. **Details** → a summary at the top, then name and phone number. Tap "Book 2:15 PM".
+5. The server checks the time is still free, picks a staff member if "Anyone" was chosen, and saves the booking.
+6. **Done** → "You're booked, Carlos." with the details, "Add to calendar" and a link to manage the booking.
 
-**Barber**
+The browser's back button and the on-screen back arrow both go back one step.
 
-- Sees the new appointment in her Setmore app, marked "Walk-in (kiosk)" in its notes.
-- Serves customers in Setmore's time order, as she does now.
-- Blocks breaks in Setmore (see Configuration for the backup option).
+**Customer: cancel**
 
-**Customers with appointments** (booked online or by phone) don't use the kiosk. The Welcome screen tells them: "Have an appointment? Just have a seat."
+1. Open the manage link (`/b/<token>`) from the Done screen or the calendar entry.
+2. Tap "Cancel booking", then "Yes, cancel". The time is free again straight away.
 
-**When things go wrong**
+**Owner**
 
-| Situation | What the kiosk does |
+- Logs in at `/admin` with the owner password.
+- First run: loads demo data or sets up settings, services, staff and hours by hand.
+- Day to day: opens Bookings, sees today per staff member, taps "Arrived" when a customer checks in, adds phone-in bookings, cancels when asked, adds time off.
+
+**When things go wrong (customer)**
+
+| Situation | What the booking page does |
 | --- | --- |
-| No open times left today | Time screen: "No walk-in times left today." plus the QR code to book another day |
-| Before opening, after the walk-in cut-off, or walk-ins switched off | Welcome: "Walk-ins are closed right now." plus the QR code. The Book button is hidden. |
-| The time is taken between choosing and booking | Back to Time with fresh times and the note "That time was just taken. Please pick another." |
-| Setmore can't be reached, or any server error | Error screen: "Something went wrong. Please let the barber know you're here." Returns to Welcome after 15 s. |
-| Customer walks away mid-flow | After 60 s with no taps, reset to Welcome. Nothing is booked. |
-| Double tap on Book | The button disables after the first tap. The server treats the same phone + same start time as one booking. |
-| Wi-Fi drops | A "Reconnecting…" banner shows, and Book stays disabled until the connection is back. |
+| Booking turned off in Settings | Service step shows "Online booking is paused." plus the contact line |
+| No active services, or nobody offers any | Service step shows "Online booking isn't set up yet." plus the contact line |
+| No open times in the whole booking window | Time step shows "No open times in the next 30 days." (uses the setting) plus the contact line |
+| The time is taken between choosing and booking | Back to Time with fresh times and "That time was just taken. Please pick another." |
+| This phone already has 3 upcoming bookings | Error under the phone field: "You already have 3 upcoming bookings. Please contact us to book more." |
+| Too many attempts from one device | Error screen: "Too many attempts. Please try again in a few minutes." |
+| Double tap on Book | The button disables after the first tap. The server treats the same phone, service and start as one booking. |
+| No connection, database down or any server error | Error screen: "Something went wrong. Please try again." with "Start over" |
+| Customer leaves mid-flow | Nothing is saved |
+| Manage link for a cancelled, past or unknown booking | "This booking was cancelled.", "This booking has already passed." or "We couldn't find this booking." |
+
+The **contact line** is "Questions? Call (403) 555-0123." when a contact phone is set in Settings, and "Please contact us." otherwise.
 
 ## 3. Screens and copy
 
-The kiosk has five screens (Welcome, Service, Time, Details, Done) plus one Error screen. It's designed for an iPad in portrait and also works in landscape. The wording below is final copy: use it as written.
+The wording below is final copy: use it as written. **Copy rules:** sentence case, times as "2:15 PM", days as "Tue, Dec 8" (short) or "Tuesday, December 8" (long), prices as "$45" or "$12.50" (cents only when not whole), no exclamation marks, no jargon.
 
-**On every screen**
+### 3.1 Public booking page (`/`)
 
-- A back arrow at the top left (not on Welcome or Done), at least 64 px tall.
-- After 60 s with no taps, the kiosk returns to Welcome.
-- If the connection drops, a thin "Reconnecting…" banner shows at the top.
+Mobile-first, one column, centered with a max width on larger screens.
 
-### Welcome
+**On every step**
 
-```
-┌──────────────────────────────────────┐
-│                                      │
-│  JARIBU BARBERSHOP                   │
-│                                      │
-│  Walk in?                            │
-│  Book the next free time.            │
-│                                      │
-│  ┌────────────────────────────────┐  │
-│  │       Book a walk-in      →      │  │
-│  └────────────────────────────────┘  │
-│                                      │
-│  Have an appointment?                │
-│  Just have a seat.                   │
-│                                      │
-│  ──────────────────────────────────  │
-│  [QR]  Book another day              │
-│        Scan with your phone camera   │
-└──────────────────────────────────────┘
-```
+- The business name at the top (Small, `muted`).
+- A back arrow at the top left on Staff, Time and Details.
+- The contact line at the bottom (Small, `muted`).
 
-When walk-ins are closed, the button is hidden and the headline changes:
-
-- Before opening: "Walk-ins open at 10:00 AM."
-- After the cut-off, or when switched off in config: "Walk-ins are closed for today."
-
-The QR code and "Book another day" stay visible.
-
-### Service
+**Service**
 
 ```
-← Back
+Northside Studio
 
-What are you getting?
+Choose a service
 
-┌─────────────────┐  ┌─────────────────┐
-│ Barber basic    │  │ Skin fade       │
-│ $35             │  │ $45             │
-└─────────────────┘  └─────────────────┘
-┌─────────────────┐  ┌─────────────────┐
-│ Buzz cut        │  │ Beard Trim &    │
-│ $25             │  │ Line-up · $30   │
-└─────────────────┘  └─────────────────┘
-        … 18 more tiles (scroll) …
+┌──────────────────────────────────┐
+│ Haircut                          │
+│ 30 min · $35                     │
+└──────────────────────────────────┘
+┌──────────────────────────────────┐
+│ Skin fade                        │
+│ 45 min · $45                     │
+└──────────────────────────────────┘
+┌──────────────────────────────────┐
+│ Consultation                     │
+│ 15 min                           │
+└──────────────────────────────────┘
 
-Something else? Please ask the barber.
+Questions? Call (403) 555-0123.
 ```
 
-One button for each of her 22 Setmore services, using her exact Setmore names, prices and lengths (from her booking page, Nov 28, 2026). The six main walk-in services come first; the rest follow in her Setmore order. The screen scrolls.
+- One full-width tile per active service that at least one active staff member offers, in the owner's order.
+- No price set → show only the length. Lengths: "45 min", "1 hr", "1 hr 30 min".
 
-| # | Button label (= Setmore name) | Price | Length |
-| --- | --- | --- | --- |
-| 1 | Barber basic | $35 | 30 min |
-| 2 | Skin fade | $45 | 45 min |
-| 3 | Buzz cut | $25 | 15 min |
-| 4 | Beard Trim & Line-up | $30 | 23 min |
-| 5 | Kids haircut ( 5yrs to 10). | $30 | 20 min |
-| 6 | Seniors 65+ and clients with very fine hair | $30 | 20 min |
-| 7 | Barber basic plus | $38 | 35 min |
-| 8 | Men Long Haircut. | $45 | 40 min |
-| 9 | Light Beard Trim (without line-up) | $20 | 15 min |
-| 10 | Line-ups | $15 | 5 min |
-| 11 | Turkish wax (Nose & Ears) | $10 | 5 min |
-| 12 | Ears wax | $5 | 5 min |
-| 13 | Nose wax | $6 | 5 min |
-| 14 | Shampoo | $5 | 2 min |
-| 15 | Scalp Treatment. | $15 | 5 min |
-| 16 | Hair treatment | $30 | 25 min |
-| 17 | Royal King treatment (facial) | $45 | 30 min |
-| 18 | Straight Razor ( full face shaves) | $45 | 30 min |
-| 19 | Full Head shaves | $45 | 30 min |
-| 20 | Men Hair Colour | $50 | 40 min |
-| 21 | barber basic plus & beard-trim lineup with hot-towel | $68 | 1 hr |
-| 22 | Men Perm | $165 | 2 hrs |
-
-Labels are copied exactly from Setmore, so they don't all follow the copy rules below (capitalization, stray spaces and periods). Clean them up in config, or ask her to rename them in Setmore, if she wants.
-
-From Part 3 on, price and length are read from Setmore. The table above is also the mock data in mock mode.
-
-### Time
-
-```
-← Skin fade · $45
-
-Pick a time today
-
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│   Now    │ │ 2:15 PM  │ │ 3:15 PM  │
-└──────────┘ └──────────┘ └──────────┘
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│ 4:30 PM  │ │ 5:15 PM  │ │ 6:00 PM  │
-└──────────┘ └──────────┘ └──────────┘
-
-Times shown are free on today's schedule.
-```
-
-- The first (earliest) option uses the filled accent style. All others are outlined.
-- "Now" appears only when the slot engine says she's free right away (section 8).
-- Loading: the grid shows six grey placeholder boxes and "Checking today's schedule…".
-- No times: "No walk-in times left today." plus the QR code to book another day.
-
-### Details
+**Staff** ("Who would you like?")
 
 ```
 ← Back
 
-Skin fade · Today 2:15 PM
+Who would you like?
 
-First name
+┌──────────────────────────────────┐
+│ Anyone                           │
+│ First available                  │
+└──────────────────────────────────┘
+┌──────────────────────────────────┐
+│ Alex                             │
+└──────────────────────────────────┘
+┌──────────────────────────────────┐
+│ Sam                              │
+└──────────────────────────────────┘
+```
+
+- Only active staff who offer the chosen service, in the owner's order. "Anyone" is always first.
+- If exactly one person offers the service, skip this step (and skip it again on the way back).
+
+**Time** ("Pick a time")
+
+```
+← Back
+
+Pick a time
+
+┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐ →
+│ Today │ │  Tue  │ │  Wed  │ │  Fri  │
+│ Dec 5 │ │ Dec 8 │ │ Dec 9 │ │ Dec 11│
+└───────┘ └───────┘ └───────┘ └───────┘
+
+┌──────────┐ ┌──────────┐ ┌──────────┐
+│ 10:00 AM │ │ 10:15 AM │ │ 10:30 AM │
+└──────────┘ └──────────┘ └──────────┘
+┌──────────┐ ┌──────────┐ ┌──────────┐
+│ 11:45 AM │ │ 12:00 PM │ │ 12:15 PM │
+└──────────┘ └──────────┘ └──────────┘
+```
+
+- The day row scrolls sideways and shows only days with at least one open time. The first is selected (filled `ink`). Labels "Today", "Tomorrow", then the short weekday; the date underneath.
+- The time grid shows every open time for the selected day, outlined tiles, 3 columns (4 on wide screens).
+- Loading: six `surface` placeholder tiles and "Checking open times…".
+- No days at all: "No open times in the next 30 days." plus the contact line.
+- After a `SLOT_TAKEN`: the note "That time was just taken. Please pick another." above the grid.
+
+**Details**
+
+```
+← Back
+
+Skin fade with Alex
+Tue, Dec 8 · 2:15 PM
+
+Your name
 ┌──────────────────────────────┐
-│ Carlos                       │
+│ Carlos Mendes                │
 └──────────────────────────────┘
 Phone number
 ┌──────────────────────────────┐
 │ (403) 555-0123               │
 └──────────────────────────────┘
-For your booking confirmation.
+So we can reach you about your booking.
 
 ┌──────────────────────────────┐
-│         Book 2:15 PM         │
+│          Book 2:15 PM        │
 └──────────────────────────────┘
 ```
 
-- **First name:** 1–30 characters (letters, spaces, hyphens, apostrophes). Auto-capitalize the first letter.
-- **Phone:** 10 digits, formatted as typed: (403) 555-0123. Use `inputMode="tel"`.
-- The Book button stays disabled until both fields are valid. While booking it reads "Booking…" and can't be tapped again.
-- If "Now" was picked, the summary reads "Skin fade · Now" and the button reads "Book now".
+- With "Anyone": the summary reads "Skin fade with anyone available".
+- **Name:** 1–60 characters: letters (any language), spaces, hyphens, apostrophes, periods. `autoComplete="name"`.
+- **Phone:** 10 digits, formatted as typed: (403) 555-0123. `inputMode="tel"`, `autoComplete="tel-national"`.
+- Book stays disabled until both fields are valid. While booking it reads "Booking…" and can't be tapped again.
 
-### Done
+**Done**
 
 ```
 ✓
 
 You're booked, Carlos.
-Skin fade · 2:15 PM
 
-Please be back by 2:10 PM.
-Feel free to step out until then.
+Skin fade with Alex
+Tuesday, December 8 at 2:15 PM
+
+┌──────────────────────────────┐
+│        Add to calendar       │
+└──────────────────────────────┘
+Manage or cancel this booking
+
+Save this page or add it to your calendar
+to find your booking later.
 ```
 
-- For "Now": "You're next, Carlos. Have a seat."
-- "Back by" time = start time minus 5 minutes.
-- Returns to Welcome after 10 s, or straight away on any tap.
+- The greeting uses the first word of the name.
+- "Add to calendar" (secondary button) downloads `/b/<token>/calendar.ics`.
+- "Manage or cancel this booking" links to `/b/<token>`.
+- No automatic reset: this is the customer's own phone.
 
-### Error
+**Error**
 
 ```
 Something went wrong.
-Please let the barber know you're here.
+Please try again.
 
-[ Back to start ]
+[ Start over ]
 ```
 
-Returns to Welcome after 15 s.
+For the rate limit, the second line is "Too many attempts. Please try again in a few minutes."
 
-**Copy rules:** sentence case, times written as "2:15 PM", prices in whole dollars, no exclamation marks, no jargon.
+**Manage booking (`/b/<token>`)**
+
+```
+Northside Studio
+
+Your booking
+
+Skin fade with Alex
+Tuesday, December 8 at 2:15 PM
+Booked for Carlos
+
+┌──────────────────────────────┐
+│        Add to calendar       │
+└──────────────────────────────┘
+┌──────────────────────────────┐
+│        Cancel booking        │
+└──────────────────────────────┘
+```
+
+- "Cancel booking" (secondary) asks inline: "Cancel this booking?" with "Yes, cancel" (primary) and "Keep it" (ghost).
+- After cancelling: "Your booking is cancelled." plus a "Book again" link to `/`.
+- Cancelled: "This booking was cancelled." Past (start time has passed): "This booking has already passed." Unknown token: "We couldn't find this booking." Each with the contact line.
+- The page shows only the first name and never the phone number.
+
+### 3.2 Owner admin (`/admin`)
+
+Works on a phone and a laptop. A top bar with the business name and the tabs **Bookings · Services · Staff · Time off · Settings**, and "Log out" on the right. On a phone the tabs scroll sideways.
+
+**Login (`/admin/login`)**
+
+```
+Owner login
+
+Password
+┌──────────────────────────────┐
+│ ••••••••                     │
+└──────────────────────────────┘
+[ Log in ]
+```
+
+Wrong password: "Wrong password." Too many tries: "Too many tries. Please wait 15 minutes."
+
+**Bookings (`/admin`, the default tab)**
+
+```
+‹  Today, Sat Dec 5  ›     [Today]        [+ New booking]
+
+[All] [Alex] [Sam] [Jordan]
+
+10:00 AM – 10:30 AM · Haircut · Alex
+Carlos Mendes · (403) 555-0123          [Arrived] [Cancel]
+
+11:00 AM – 11:45 AM · Skin fade · Sam
+Priya S. · (587) 555-0199               ✓ Arrived
+
+1:00 PM – 1:30 PM · Haircut · Alex      Cancelled
+Ana · (403) 555-0111
+```
+
+- `?date=YYYY-MM-DD&staff=<id>` in the URL, so the page can be bookmarked and refreshed. Default: today, all staff.
+- Sorted by start time. Cancelled bookings stay in the list, in `muted`, with "Cancelled" in place of the buttons.
+- The phone number is a `tel:` link.
+- "Arrived" marks the customer as checked in and shows "✓ Arrived". "Cancel" asks "Cancel Carlos's booking?" with "Yes, cancel" / "Keep it".
+- Empty day: "No bookings on this day."
+
+**New booking (`/admin/bookings/new`)**
+
+One form: Service (select), Staff (select, includes "Anyone"), Day (date input), Time (select, filled from the same availability as the public page once the first three are set), Name, Phone. Button "Book". On success, back to Bookings on that date. The owner skips the minimum-notice and how-far-ahead limits but still can't book outside hours or over another booking.
+
+**Services (`/admin/services`)**
+
+A list in display order: name, "45 min · $45", "Hidden" when not active, and the staff who do it. Each row has ↑ ↓ to reorder and links to edit. "+ Add service" at the top.
+
+**Edit service (`/admin/services/[id]`, or `/new`)**
+
+| Field | Rules |
+| --- | --- |
+| Name | 1–60 characters |
+| Length (minutes) | 5–480, whole minutes |
+| Price ($) | Optional, 0–10,000, up to 2 decimals. Empty = not shown. |
+| Clean-up time after (minutes) | 0–120, default 0. Blocks time after each booking; not shown to customers. |
+| Who does it | Checkboxes of all staff |
+| Show on booking page | Checkbox, default on |
+
+Buttons: "Save" and, for an existing service, "Delete service" with "Delete Skin fade? Past bookings keep their details." Deleting is always allowed: bookings keep a copy of the service name and price.
+
+**Staff (`/admin/staff`)**
+
+A list in display order: name, "Hidden" when not active, the number of services. ↑ ↓ to reorder, link to edit, "+ Add staff member".
+
+**Edit staff member (`/admin/staff/[id]`, or `/new`)**
+
+- Name (1–40 characters), "Takes bookings" checkbox (active), services checkboxes.
+- **Weekly hours:** one row per weekday, Monday first. Each day is "Closed" or one or more ranges, e.g. "10:00 – 13:00" and "14:00 – 18:00" (time inputs, 5-minute steps). "+ Add hours" adds a range; "×" removes one. Ranges on a day can't overlap and each must start before it ends.
+- "Delete staff member" with "Delete Alex? This can't be undone." Blocked while they have upcoming bookings: "Alex has upcoming bookings. Cancel them first."
+
+**Time off (`/admin/time-off`)**
+
+- A list of upcoming and current time off: who ("Everyone" or a name), from, to, note, and "Remove".
+- "+ Add time off": Who (Everyone or a staff member), From (date + time), To (date + time), Note (optional, 60 characters). To must be after From.
+- Existing bookings inside new time off are not cancelled. The form shows "Alex has 2 bookings during this time." so the owner can cancel them by hand.
+
+**Settings (`/admin/settings`)**
+
+| Field | Default | Rules |
+| --- | --- | --- |
+| Business name | "My Business" | 1–60 characters |
+| Time zone | `America/Edmonton` | Select from `Intl.supportedValuesOf("timeZone")` |
+| Contact phone | empty | Optional, 10 digits |
+| Take online bookings | on | Off = the paused message on the booking page |
+| Minimum notice (minutes) | 60 | 0–10,080 |
+| Book up to (days ahead) | 30 | 1–365 |
+| Time step (minutes) | 15 | 5, 10, 15, 20, 30 or 60 |
+
+- Under Time zone: "Changing this moves your weekly hours to the new zone. Existing bookings keep their times."
+- **Your booking page:** the full URL of `/`, a "Copy link" button and a QR code (react-qr-code) with "Print this and put it by your door or counter."
+- **Demo data:** only shown when there are no services and no staff. "Load demo data" fills in a sample business (see section 7). Hidden again once anything exists.
 
 ## 4. Design system
 
-Black on white, one typeface, big touch targets and almost no decoration. People read the kiosk at arm's length while standing, so nothing is smaller than 16 px and nothing tappable is shorter than 72 px.
+Black on white, one typeface, generous touch targets and almost no decoration. Built for a phone in one hand first; the admin also has to work on a laptop.
 
-**Colour tokens**
+**Colour tokens** (unchanged from v1)
 
 | Token | Hex | Use |
 | --- | --- | --- |
@@ -272,47 +384,49 @@ Black on white, one typeface, big touch targets and almost no decoration. People
 | `surface` | #F5F5F4 | Option tiles, input fields, loading placeholders |
 | `line` | #E7E5E4 | Borders, dividers |
 | `ink` | #0C0A09 | Text, primary button fill, selected tile, focus ring |
-| `muted` | #57534E | Secondary text (prices, hints) |
-| `danger` | #B91C1C | Field errors only |
-
-The only "accent" is `ink`: the primary action is a filled black button with white text. A brand colour can be added later as one extra token.
+| `muted` | #57534E | Secondary text (prices, hints, cancelled bookings) |
+| `danger` | #B91C1C | Field errors and the "Delete" buttons only |
 
 **Type:** Inter, loaded with `next/font`, falling back to `system-ui`.
 
 | Style | Size / line height | Weight | Use |
 | --- | --- | --- | --- |
-| Display | 48 / 56 | 600 | Welcome headline, Done headline |
-| Title | 36 / 44 | 600 | Screen titles |
-| Large | 24 / 32 | 500 | Buttons, tile labels, inputs |
-| Body | 20 / 28 | 400 | Body text |
-| Small | 16 / 24 | 400 | Hints, QR caption (the minimum size) |
+| Display | 32 / 40 | 600 | Done headline |
+| Title | 26 / 32 | 600 | Step and page titles |
+| Large | 20 / 28 | 500 | Buttons, tile labels |
+| Body | 18 / 28 | 400 | Body text, inputs |
+| Small | 16 / 24 | 400 | Hints, business name, contact line (the minimum size) |
 
-**Spacing and shape:** 8 px grid (8, 16, 24, 32, 48, 64). Page padding is 48 px, with 16 px between tiles. Buttons and tiles use 16 px corners, inputs 12 px.
+Inputs are never below 16 px, so iOS doesn't zoom in when they get focus.
+
+**Spacing and shape:** 8 px grid (8, 16, 24, 32, 48). Page padding 20 px on phones, 32 px from 640 px wide. 12 px between tiles. Buttons and tiles use 16 px corners, inputs 12 px. Public pages are at most 560 px wide, centered; admin pages at most 960 px.
 
 **Touch targets**
 
-- Primary button: full width, 88 px tall.
-- Service tile: 2-column grid, at least 112 px tall.
-- Time tile: 3-column grid, at least 80 px tall.
-- Inputs: 72 px tall, 24 px text.
-- Back arrow: 64 × 64 px hit area.
+- Primary button: full width, 56 px tall.
+- Service and staff tiles: full width, at least 72 px tall.
+- Day chips: at least 64 × 72 px.
+- Time tiles: 3 columns (4 from 640 px), at least 52 px tall.
+- Inputs: 56 px tall.
+- Back arrow and admin icon buttons: 48 × 48 px hit area.
 
-**Components** (build these once in `components/ui`, reuse everywhere):
+**Components** (in `components/ui`, reused everywhere):
 
-- `Button`: variants `primary` (filled ink), `secondary` (outlined), `ghost` (back arrow).
-- `OptionTile`: a service or time choice; `selected` / `highlight` state = filled ink.
-- `TextField`: label above, hint or error below.
-- `Screen`: the page wrapper (padding, back slot, title slot).
-- `Banner`: the "Reconnecting…" bar.
-- `QrBlock`: QR code plus "Book another day" text.
+- `Button`: `primary` (filled ink), `secondary` (outlined), `ghost` (back arrow, text actions), `danger` (outlined, danger text).
+- `OptionTile`: a service, staff, day or time choice; `selected` = filled ink.
+- `TextField`: label above, hint or error below. Also used for number, date and time inputs.
+- `Screen`: the public page wrapper (business name, back slot, title, contact line).
+- `QrBlock`: QR code plus a caption (admin Settings).
 
-**Motion:** a 150 ms opacity fade between screens and a 0.98 scale on press. Nothing else. Respect `prefers-reduced-motion`.
+The admin uses plain HTML elements (`select`, checkbox, table) styled with the same tokens. No component kit.
 
-**Icons:** only a back arrow and a check mark, drawn as inline SVG. No icon library.
+**Motion:** a 150 ms opacity fade between booking steps and a 0.98 scale on press. Nothing else. Respect `prefers-reduced-motion`.
 
-**Not in v1:** dark mode (it's a lit shop), other languages, a custom on-screen keyboard (the iOS keyboard is fine).
+**Icons:** back arrow, check mark, chevrons (‹ ›), up/down arrows and ×, drawn as inline SVG. No icon library.
 
-Starting theme for `app/globals.css` (Tailwind v4):
+**Not in v2:** dark mode, a brand colour or logo (backlog), other languages.
+
+`app/globals.css` (Tailwind v4):
 
 ```css
 @import "tailwindcss";
@@ -330,850 +444,700 @@ Starting theme for `app/globals.css` (Tailwind v4):
 }
 
 html, body { background: var(--color-bg); color: var(--color-ink); }
-/* kiosk: no text selection, no callouts, no rubber-band scroll */
-body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
-input { -webkit-user-select: text; user-select: text; }
 ```
+
+The v1 kiosk rules (no text selection, no callouts, no pinch zoom) are removed: this is a normal web page and people must be able to zoom.
 
 ## 5. Architecture
 
-There are two boundaries: the iPad only calls our own API routes, and only the server-side Setmore adapter holds the token and talks to Setmore. Everything else is plain, testable code.
+One Next.js app on Vercel and one Neon Postgres database. The browser never talks to the database: the public page calls our API routes, and the admin uses server components and server actions.
 
-&#91;embedded content: architecture · iPad, our server, Setmore\]
+```
+Customer's phone ──► /  (client page) ──► /api/catalog, /api/availability, /api/book ─┐
+                     /b/<token> (server page + server action) ───────────────────────┤
+Owner's browser ───► /admin/* (server pages + server actions, password cookie) ──────┤
+                                                                                      ▼
+                                                       lib/booking.ts, lib/availability.ts
+                                                       lib/slots/engine.ts (pure)
+                                                                                      ▼
+                                                       lib/db (Drizzle) ──► Neon Postgres
+```
 
-The highlighted adapter is the only piece that knows Setmore exists. Swapping mock for live changes nothing else.
-
-**Where state lives:** only in Setmore (appointments, customers) and in config + env vars (shop settings, secrets). The kiosk page only holds which screen is showing.
+**Where state lives:** everything lasting (settings, staff, services, hours, time off, bookings) is in Postgres. Secrets are in environment variables. The public page only holds which step is showing and what was picked.
 
 **One booking, step by step**
 
-1. The kiosk loads: `GET /api/status` (open?) and `GET /api/services`.
-2. The customer taps a service: `GET /api/slots?service=…`. The server fetches today's busy times through the adapter (always fresh), runs `findSlots` and returns up to 6 times.
-3. The customer enters their details and taps Book: `POST /api/book`.
-4. The server validates the input, checks the shop is open, fetches busy times again, checks `fits(start)` and the duplicate rule, then calls `createBooking` (customer first, then appointment).
-5. Setmore stores the appointment. It appears in her Setmore app and blocks that time on her online booking page.
-6. The server returns success, and the kiosk shows Done.
+1. The page loads `GET /api/catalog`: business name, contact phone, booking on/off, services and staff.
+2. The customer picks a service and staff: `GET /api/availability?service=…&staff=…`. The server loads the booking window's hours, time off and bookings in one go, runs the slot engine per day and returns the days that have open times, each with its times.
+3. The customer enters details and taps Book: `POST /api/book`.
+4. The server validates the input, checks the limits, reloads that day and checks the time still fits, picks a staff member for "Anyone" and inserts the booking. The database's exclusion constraint rejects the insert if anything overlaps, even when two customers tap at the same moment.
+5. The server returns the booking summary and its manage token, and the page shows Done.
 
 ## 6. Tech stack
 
-One Next.js project on Vercel holds both the kiosk pages and the small backend. There's no database and no separate server to look after.
-
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Framework | Next.js (latest stable, App Router) + TypeScript | Pages and API routes in one project. The Setmore token stays on the server. AI coding tools know it well. |
-| Runtime | Current Node.js LTS | Required by Next.js. |
-| Styling | Tailwind CSS v4 | All design tokens in one file, no separate CSS to maintain. |
-| Dates and time zones | Luxon | Every time is handled in `America/Edmonton` explicitly, which avoids UTC bugs. |
-| Validation | Zod | Checks API inputs and Setmore's responses. |
-| Tests | Vitest | Unit tests for the slot engine, the riskiest logic. |
-| QR code | `react-qr-code` | Draws the "Book another day" QR from the URL in config, as an SVG. |
-| Hosting | Vercel | Deploys on every `git push`, stores secrets as environment variables, shows logs. |
-| Uptime check | UptimeRobot or Better Stack (free tier) | Pings `/api/health` and emails you when the kiosk backend is down. |
+| Framework | Next.js (App Router) + TypeScript | Pages, API routes and server actions in one project |
+| Runtime | Current Node.js LTS | Required by Next.js |
+| Styling | Tailwind CSS v4 | All design tokens in one file |
+| Database | Neon Postgres (free tier to start) | Hosted Postgres that connects to Vercel in a few clicks; branches give a separate dev database |
+| Database access | Drizzle ORM + `@neondatabase/serverless`, `drizzle-kit` for migrations | Small, typed queries; schema and migrations in plain TypeScript and SQL |
+| Dates and time zones | Luxon | Every time handled in the business's time zone explicitly |
+| Validation | Zod | Checks API input, form input and settings |
+| Tests | Vitest | Unit tests for the slot engine and the other pure logic |
+| QR code | `react-qr-code` | The printable booking-page QR in Settings |
+| Hosting | Vercel | Deploys on every `git push`, stores secrets, shows logs |
+| Uptime check | UptimeRobot or Better Stack (free) | Pings `/api/health` |
 
-**Deliberately not used:** a database, an auth library, a state-management library, a UI component kit, an icon library, CSS-in-JS. Each would add code to maintain without solving a v1 problem.
+New packages in v2: `drizzle-orm`, `@neondatabase/serverless`, and `drizzle-kit` (dev). Nothing else without updating this table.
 
-**Hosting plan:** Vercel's free Hobby plan is for personal, non-commercial use only. Commercial projects need Pro at $20 per seat per month ([Vercel pricing comparison](https://modelence.com/compare/vercel-pricing), [terms excerpt](https://conductatlas.com/platform/vercel/vercel-terms-of-service/provision/CA-P-048642/hobby-plan-personal-non-commercial-use-only/)). Building a prototype on Hobby is fine, but move to Pro once the product is commercial ([Vercel community answer](https://community.vercel.com/t/is-hobby-plan-suitable-for-a-saas-prototype/7205)). Plan: build Parts 1–4 on Hobby, upgrade to Pro before the pilot in Part 5. One Pro seat can host every future shop, so this cost is shared across clients.
+**Deliberately not used:** an auth library (one owner password is enough), a state-management library, a UI kit, an icon library, a date-picker library, an email or SMS provider (backlog).
 
-## 7. Setmore integration
+**Hosting:** Vercel's free Hobby plan is for personal, non-commercial use, so it's fine for building and a portfolio demo. A business using it for real needs Vercel Pro (about $20 per seat per month; **VERIFY** current price) and probably a paid Neon plan once it outgrows the free tier.
 
-The app talks to Setmore through one small adapter with three jobs: list services, list today's busy times, and create a booking. Everything else in the app depends only on that adapter, so it runs on mock data until API access arrives.
+## 7. Data model
 
-**Access (from [Setmore's support article](https://support.setmore.com/en/articles/579360-request-access-to-the-setmore-api))**
+All tables live in `lib/db/schema.ts` (Drizzle). Ids are UUIDs (`defaultRandom()`). Every moment in time is a `timestamptz` (stored as UTC). Weekly hours are wall-clock `"HH:mm"` strings, read in the business's time zone.
 
-- API access needs a paid Setmore Pro account.
-- You request access by emailing api@setmore.com with your name, the account email and your use case (draft in the Appendix). There's no stated review time.
-- If approved, Setmore emails a permanent **refresh token**.
-- Official docs: [developers.setmore.com](https://developers.setmore.com/) (API v2). The old Apiary page is gone.
-- There's **no sandbox**: every call hits a live account. Develop against a separate test Setmore account, never her real calendar.
-- Rate limits apply but aren't published; going over returns `429`. The kiosk only calls Setmore when a customer taps, so volume stays low.
+**`settings`** (exactly one row, `id = 1`, created by the first migration)
 
-**Authentication flow (from the v2 docs, checked Nov 28, 2026)**
-
-1. Store the refresh token only in the `SETMORE_REFRESH_TOKEN` environment variable. It must never reach the browser.
-2. The server exchanges it with `GET /o/oauth2/token?refreshToken=…`. The response is `{ "response": true, "data": { "token": { "access_token", "token_type": "BEARER", "expires_in", "user_id" } } }`. `expires_in` is in seconds (the docs' example is about 7 days). Send the token as `Authorization: Bearer <access_token>`.
-3. Keep the access token in server memory until about 60 s before `expires_in` runs out. On a `401` (error code `token_expired`), refresh once and retry once.
-
-**Response format:** success is `{ "data": … }`. List responses add a `"cursor"` that is left out on the last page. Errors are `{ "errors": [{ "code", "message" }] }`. Times are RFC 3339 with an offset and whole seconds, e.g. `2026-01-20T09:00:00Z`. Bookings come back in UTC (`Z`). URL-encode `+` as `%2B` in query strings.
-
-**Endpoints (from the v2 docs; the probe confirms them)**
-
-Base URL: `https://developer.setmore.com/api/v2`. Ids look like `acc_…`, `staff_…`, `svc_…` and `cust_…`.
-
-| Purpose | Call | When it's used |
+| Column | Type | Default |
 | --- | --- | --- |
-| Access token | `GET /o/oauth2/token?refreshToken=…` | Server start, then before expiry |
-| Staff list | `GET /staff` | Once, in the probe, to find her staff id |
-| Services | `GET /services` | Service screen (cached 10 min) |
-| Bookings for her, by time range | `GET /bookings/staffs/{staffId}?start_at=…&end_at=…&limit=100&cursor=…` | Every Time screen load and before every booking. Follow `cursor` until it's gone. |
-| Available slots | `GET /slots?account_id=…&provider_id=…&duration=…&start_at=…&end_at=…&timezone=America/Edmonton&working_hours=true` | Probe only: compare with our engine in Part 3. At most 7 days per call. |
-| Create customer | `POST /customers` | On Book |
-| Create appointment | `POST /bookings` | On Book |
+| `id` | integer, primary key, check `id = 1` | 1 |
+| `business_name` | text | 'My Business' |
+| `timezone` | text | 'America/Edmonton' |
+| `contact_phone` | text, null | null (stored as `+1XXXXXXXXXX`) |
+| `booking_open` | boolean | true |
+| `min_notice_min` | integer | 60 |
+| `max_days_ahead` | integer | 30 |
+| `step_min` | integer | 15 |
 
-**Field names from the docs**
+**`staff`**: `id`, `name` text, `active` boolean default true, `sort_order` integer, `created_at` timestamptz default now.
 
-- Service: `id`, `account_id`, `title`, `duration` (minutes), `cost` (a number in the account's currency, e.g. `45`, not cents), `type` (`SERVICE` or `CLASS`), `provider_ids`, `buffer` (`{ before, after }`), `visibility`.
-- Customer create body: `first_name`, `last_name`, `phone_numbers` and `email_addresses` (arrays of `{ value, primary }`). No field is marked required. Phone example in E.164 (`+14035550123`). The response returns the new customer's `id`.
-- Booking create body: `type: "APPOINTMENT"`, `account_id`, `provider_id` (her staff id), `consumer_ids` (exactly one customer id), `service_id`, `start_at`, `end_at` (all required); `cost`, `notes`, `label`, `title`, `source` (optional). The response has `id` and `status`, e.g. `"CONFIRMED"`.
-- Booking (read): `id`, `provider_id`, `consumer_ids`, `service_id`, `start_at`, `end_at`, `status`. Bookings carry customer ids, not phone numbers.
+**`services`**: `id`, `name` text, `duration_min` integer, `price_cents` integer null, `buffer_min` integer default 0, `active` boolean default true, `sort_order` integer, `created_at`.
 
-**Probe script (do this as soon as access is approved):** `scripts/setmore-probe.ts` calls each read endpoint on the test account and saves the raw JSON to `fixtures/setmore/*.json`, with names and phone numbers replaced by fake ones. The AI agent then writes types and mapping from real responses instead of guesses. Questions the probe answers:
+**`staff_services`**: `staff_id` → staff (on delete cascade), `service_id` → services (on delete cascade), primary key on both.
 
-- [ ] What is the account id (`account_id` on services, or `user_id` from the token)? Set `SETMORE_ACCOUNT_ID`.
-- [ ] Is the `id` from `GET /staff` the same value that bookings and slots use as `provider_id`? Set `SETMORE_STAFF_KEY` to the `provider_id`.
-- [ ] Is the `id` returned by `POST /customers` the value `consumer_ids` expects? (The docs show a UUID for one and `cust_…` for the other.)
-- [ ] Which `status` values exist, and how are cancelled bookings marked? (Exclude them from busy times.)
-- [ ] Does blocked time or a break show up in the bookings list (maybe as an "event"), or in the Availability section of the docs? If not, use the config fallback (section 10).
-- [ ] What does `POST /bookings` do when the time is already taken? The docs list no `409`, so our own `fits()` check in `/api/book` stays.
-- [ ] Do the `/slots` times (with `working_hours=true`) match our engine's?
-- [ ] Can customers be looked up by phone number? This is needed for the duplicate check and the create-timeout rule below, since bookings only carry customer ids. (Backlog: reuse existing customers.)
+**`weekly_hours`**: `id`, `staff_id` → staff (cascade), `weekday` integer 1–7 (1 = Monday, as in Luxon), `start_time` text "HH:mm", `end_time` text "HH:mm". Check `start_time < end_time`. Several rows per day are allowed (split shifts).
 
-**Adapter interface** (`lib/setmore/types.ts`):
+**`time_off`**: `id`, `staff_id` → staff (cascade), **null = everyone**, `start_at` timestamptz, `end_at` timestamptz, `note` text null. Check `start_at < end_at`.
 
-```ts
-import type { DateTime } from "luxon";
+**`appointments`**
 
-export type Service = {
-  key: string;          // Setmore service id (svc_…)
-  name: string;
-  durationMin: number;
-  priceCents: number;
-};
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `token` | text, unique | 32 random bytes, base64url. The manage link. |
+| `staff_id` | uuid → staff, null, on delete set null | |
+| `service_id` | uuid → services, null, on delete set null | |
+| `staff_name` | text | Copy at booking time |
+| `service_name` | text | Copy at booking time |
+| `price_cents` | integer, null | Copy at booking time |
+| `start_at` | timestamptz | |
+| `end_at` | timestamptz | `start_at + duration` |
+| `block_end_at` | timestamptz | `end_at + buffer`: the time is blocked until here |
+| `customer_name` | text | |
+| `customer_phone` | text | `+1XXXXXXXXXX` |
+| `status` | text | `booked`, `arrived` or `cancelled` |
+| `source` | text | `online` or `admin` |
+| `created_at` | timestamptz | default now |
+| `cancelled_at` | timestamptz, null | |
 
-export type Busy = {
-  start: DateTime;      // always in America/Edmonton
-  end: DateTime;
-  source: "appointment" | "block";
-  customerPhone?: string; // E.164, only used for the duplicate-booking check
-};
+Indexes: `(start_at)`, `(customer_phone)`.
 
-export type BookingInput = {
-  serviceKey: string;
-  start: DateTime;
-  end: DateTime;
-  firstName: string;
-  phone: string;        // E.164, e.g. +14035550123
-};
+**The double-booking guarantee** (a custom SQL migration, since Drizzle can't express it):
 
-export interface SetmoreClient {
-  listServices(): Promise<Service[]>;
-  listBusy(date: string): Promise<Busy[]>;   // date = "YYYY-MM-DD" in America/Edmonton
-  createBooking(input: BookingInput): Promise<{ appointmentKey: string }>;
-}
+```sql
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
+  EXCLUDE USING gist (
+    staff_id WITH =,
+    tstzrange(start_at, block_end_at, '[)') WITH &&
+  ) WHERE (status <> 'cancelled');
 ```
 
-Two implementations, picked by `SETMORE_MODE`:
+An insert that overlaps another non-cancelled booking for the same staff member fails with Postgres error code `23P01` (`exclusion_violation`). `lib/booking.ts` catches that code and treats it as "slot taken". (With Drizzle the Postgres error may be wrapped: check `error.code`, then `error.cause?.code`. **VERIFY** in Part 3.) Neon supports `btree_gist` (**VERIFY** in Part 1).
 
-- `MockSetmoreClient` (`lib/setmore/mock.ts`): in-memory, seeded with 4 appointments today, 300 ms fake delay. `MOCK_FAIL=taken` makes the next booking hit a "slot taken" race; `MOCK_FAIL=down` makes every call fail.
-- `LiveSetmoreClient` (`lib/setmore/live.ts`): real HTTP calls, with an 8 s timeout per request.
+**Demo data** (`lib/demo-data.ts`, loaded from Settings on an empty install)
 
-**Mapping rules**
-
-- Convert every Setmore time to a Luxon `DateTime` in `America/Edmonton` inside the adapter. Nothing outside the adapter sees Setmore's format.
-- Busy = all non-cancelled bookings for her staff id (`provider_id`), plus blocked time if the API exposes it.
-- Customer: `first_name` = the typed name, `last_name` = "Walk-in" (the docs don't require it, but it keeps her customer list readable), `phone_numbers` = `[{ value: "+1XXXXXXXXXX", primary: true }]`. No email.
-- Appointment: `cost` = service price in dollars (Setmore's `cost`, not cents). Put "Walk-in (kiosk)" in `notes`, so she can tell kiosk bookings apart. Send `start_at`/`end_at` as RFC 3339 with the Edmonton offset.
-
-**Errors**
-
-- `401`: refresh the token once, retry once, then show the error screen.
-- `429`, `5xx` or timeout on a read: show the error screen. Never loop.
-- Timeout on **create**: never retry blindly, since that could double-book. Fetch the appointments again. If a booking with this phone at this start time exists, treat it as success. If not, show the error screen.
-- Log every Setmore error on the server (status, endpoint, duration), but never log names or phone numbers.
+- Business name "Northside Studio", contact phone (403) 555-0100, time zone left as it is.
+- Staff: Alex (Mon–Fri 9:00–12:00 and 13:00–17:00), Sam (Tue–Sat 10:00–18:00), Jordan (Thu–Sun 11:00–19:00).
+- Services: Haircut 30 min $35 (all three), Skin fade 45 min $45 (Alex, Sam), Beard trim 15 min $20 (all three), Colour 90 min $120 with 15 min clean-up (Sam), Kids cut 20 min $25 (Alex, Jordan), Consultation 15 min, no price (Jordan).
+- No bookings, no time off.
 
 ## 8. Slot engine
 
-The slot engine is one pure function: it takes today's busy times, her hours, the service length and the current time, and returns up to six start times that don't clash with anything. It never calls Setmore itself, which makes it easy to test.
+The slot engine is pure: it takes one day's working windows and busy times for each candidate staff member, the service length and buffer, the current time and the settings, and returns every start time that fits, with the staff members who are free at that time. It never touches the database, which makes it easy to test.
 
 ```ts
 // lib/slots/engine.ts
 import type { DateTime } from "luxon";
-import type { Busy } from "@/lib/setmore/types";
 
-export type SlotOptions = {
-  now: DateTime;             // America/Edmonton
-  open: DateTime;            // today's opening time
-  close: DateTime;           // today's closing time; a booking must END by this
-  lastStart: DateTime;       // latest time a walk-in may START (config)
-  durationMin: number;
-  bufferMin: number;         // clean-up gap kept after every booking (default 5)
-  stepMin: number;           // grid for start times (default 15)
-  leadMin: number;           // minimum minutes from now for a grid time (default 10)
-  maxOptions: number;        // default 6
-  busy: Busy[];
+export type Range = { start: DateTime; end: DateTime };   // half-open [start, end)
+
+export type StaffDay = {
+  staffId: string;
+  windows: Range[];   // working hours for that date, already in the business zone
+  busy: Range[];      // bookings as [start_at, block_end_at) and time off as [start_at, end_at)
 };
 
-export type Slot = { start: DateTime; end: DateTime; isNow: boolean };
+export type SlotOptions = {
+  now: DateTime;
+  durationMin: number;
+  bufferMin: number;     // the service's clean-up time
+  stepMin: number;       // settings.step_min
+  noticeMin: number;     // settings.min_notice_min (0 for the owner)
+  staff: StaffDay[];     // one entry per candidate staff member
+};
 
-export function fits(start: DateTime, o: SlotOptions): boolean;
+export type Slot = { start: DateTime; staffIds: string[] };
+
+export function fits(start: DateTime, day: StaffDay, o: SlotOptions): boolean;
 export function findSlots(o: SlotOptions): Slot[];
+export function pickStaff(staffIds: string[], bookingsToday: Record<string, number>, order: string[]): string;
 ```
 
 **Rules**
 
-1. **Closed means no slots.** If `now` is before `open` or after `lastStart`, return `[]`.
-2. **A start time fits** when all of these hold:
-   - `start >= open` and `start <= lastStart`
-   - `end = start + durationMin`, and `end <= close`
-   - for every busy block `b`: `start >= b.end + buffer` **or** `end + buffer <= b.start`
-3. **"Now":** round `now` up to the next 5 minutes (14:02 → 14:05). If that time fits, it's the first option, with `isNow: true`.
-4. **Grid times:** every `stepMin` boundary, starting at `now + leadMin` rounded up to the grid (14:02 + 10 → 14:15), through `lastStart`.
-5. **Right-after times:** for each busy block, `b.end + buffer` rounded up to the next 5 minutes. These catch gaps the 15-minute grid would miss. For example, an appointment ending at 14:45 makes 14:50 a candidate.
-6. Merge the candidates, remove duplicates, sort, keep those that fit and return the first `maxOptions`. "Now" counts as one of the six.
+1. **A start time fits a staff member** when all of these hold:
+   - `start >= now + noticeMin`
+   - some window `w` has `start >= w.start` and `start + durationMin <= w.end` (the booking ends inside the window; the clean-up time may run past it)
+   - the blocked range `[start, start + durationMin + bufferMin)` overlaps no `busy` range (half-open: touching ends don't overlap)
+2. **Candidates** for each staff member, for each window:
+   - every multiple of `stepMin` from midnight that falls inside the window (10:00, 10:15, …)
+   - the window's own start (catches windows like 10:10)
+   - the end of every busy range, rounded up to the next 5 minutes (an appointment blocked until 11:52 makes 11:55 a candidate). These fill gaps the grid would miss.
+3. Keep the candidates that fit, merge all staff members' results by start time, and return them sorted, each with the ids of every staff member it fits (in `StaffDay` order).
+4. **`pickStaff`** (used for "Anyone"): the staff member with the fewest bookings that day; on a tie, the one who comes first in the owner's staff order.
 
-At booking time, the API calls `fits()` again with freshly fetched busy times, so a start that was valid a minute ago but is now taken gets rejected.
+**Building a `StaffDay`** (`lib/availability.ts`, not pure, but its helpers are):
 
-**Breaks:** if Setmore's API doesn't return her blocked time, breaks from config (section 10) are added to `busy` with `source: "block"` before calling the engine.
+- `windowsFor(date, weeklyHours, zone)`: the weekday's ranges turned into `DateTime`s on that date in the business zone. On a daylight-saving day this uses Luxon (`DateTime.fromISO(\`${date}T${time}\`, { zone })`), never millisecond maths.
+- Busy = that staff member's non-cancelled appointments overlapping the day, as `[start_at, block_end_at)`, plus time off for them **and** for everyone, as `[start_at, end_at)`.
+- The booking window for customers: from today through today + `max_days_ahead - 1` (in the business zone). The owner's new-booking form uses any date from today through one year ahead.
 
-**Do all time maths with Luxon in `America/Edmonton`** (`DateTime.plus`, `startOf`), never with raw milliseconds or `new Date()` strings. That keeps daylight-saving days correct.
+**Do all time maths with Luxon in the business zone** (`plus`, `startOf`, `fromISO` with `zone`), never with raw milliseconds or `new Date()` strings.
 
-**Unit tests** (`lib/slots/engine.test.ts`): all on a fixed date, hours 10:00–21:00, `lastStart` 20:30, buffer 5, step 15, lead 10, max 6.
+**Unit tests** (`lib/slots/engine.test.ts`): zone `America/Edmonton`, date Tue 2026-12-08, step 15, notice 60, buffer 0, one staff member "A" working 10:00–18:00, `now` = the day before, unless a row says otherwise.
 
 | # | Setup | Expected |
 | --- | --- | --- |
-| 1 | Empty day, now 10:00, 30 min | Now (10:00), 10:15, 10:30, 10:45, 11:00, 11:15 |
-| 2 | Appointment 14:30–15:15, now 14:00, 45 min | No Now. First slot 15:20 |
-| 3 | Same appointment, now 14:00, 15 min | Now (14:00) fits, since it ends 14:15 and +5 buffer is still before 14:30 |
-| 4 | Appointment ends 14:30, now 14:20, 30 min | No slot starts before 14:35 |
-| 5 | Appointments 14:00–14:45 and 15:30–16:00, now 14:40, 30 min | First slot 14:50 (a right-after time). 15:00 is excluded. Next slots from 16:05 |
-| 6 | Now 20:20, 45 min | `[]`, because it would end after 21:00 |
-| 7 | Now 20:20, 30 min | Now (20:20) and 20:30 |
-| 8 | Now 20:45 | `[]` (past `lastStart`) |
-| 9 | Now 09:30 | `[]` (before opening) |
-| 10 | Now 14:02, empty afternoon | Now starts 14:05; first grid time is 14:15 |
-| 11 | Long empty day | Never more than 6 slots |
-| 12 | A daylight-saving day (e.g. 2027-03-14), now 10:00 | Same results as on a normal day |
-| 13 | Busy block from a config break 13:00–13:30, now 12:40, 30 min | No slot between 12:40 and 13:35 |
+| 1 | Empty day, 30 min | 10:00, 10:15, … 17:30 (31 slots) |
+| 2 | Busy 11:00–11:45, 30 min | …10:30 fits (ends 11:00), 10:45 and 11:00–11:30 excluded, next 11:45 |
+| 3 | Busy 11:00–11:45, 30 min, service buffer 10 | 10:15 fits (blocked to 10:55), 10:30 excluded (blocked to 11:10) |
+| 4 | Busy 11:00–11:52, 30 min | 11:55 is a slot (right-after time), then 12:00 |
+| 5 | `now` = 10:20 that day, 30 min | First slot 11:30 (11:20 is the earliest allowed start, 11:30 the first candidate after it) |
+| 6 | Empty day, 45 min | Last slot 17:15 (17:30 would end after 18:00) |
+| 7 | Windows 10:00–13:00 and 14:00–18:00, 30 min | 12:30 fits, 12:45 and 13:00–13:45 excluded, 14:00 fits |
+| 8 | Time off 15:00–16:00 as busy, 30 min | No slot from 14:35 to 15:59; 14:30 and 16:00 fit |
+| 9 | No windows (day off) | `[]` |
+| 10 | Staff A busy 10:00–12:00, staff B free all day (same hours), 30 min | 10:00 has `staffIds ["B"]`; 12:00 has `["A", "B"]` |
+| 11 | Window starts 10:10, 30 min | First slot 10:10, then 10:15 |
+| 12 | Daylight-saving day Sun 2027-03-14, empty, 30 min | Same local times as test 1 (10:00 … 17:30, 31 slots) |
+| 13 | Daylight-saving day Sun 2027-11-07, empty, 30 min | Same local times as test 1 |
+| 14 | `pickStaff(["A","B"], { A: 3, B: 1 }, ["A","B"])` | "B" |
+| 15 | `pickStaff(["A","B"], { A: 1, B: 1 }, ["B","A"])` | "B" (tie → staff order) |
 
-## 9. API routes
+Also test `windowsFor` on 2027-03-14 with hours 01:00–04:00 (the skipped 2:00–3:00 hour): one window, and its length in minutes is 120.
 
-The kiosk page talks only to these five routes on our own server, never to Setmore directly. Every response sends `Cache-Control: no-store`. From Part 4 on, every route except `/api/health` requires the kiosk cookie.
+## 9. API routes and server actions
+
+### 9.1 Public API routes
+
+Every response sends `Cache-Control: no-store`. No login needed.
 
 | Route | Purpose | Success response |
 | --- | --- | --- |
-| `GET /api/status` | Is the kiosk open for walk-ins right now? Polled every 60 s. | `{ "state": "open" }`, `{ "state": "before_open", "opensAt": "10:00 AM" }` or `{ "state": "closed" }` |
-| `GET /api/services` | The service buttons | `{ "services": [{ "id": "skin-fade", "label": "Skin fade", "priceLabel": "$45", "durationMin": 45 }] }` |
-| `GET /api/slots?service=skin-fade` | Today's open start times | `{ "date": "2026-11-18", "slots": [{ "start": "2026-11-18T14:15:00-07:00", "label": "2:15 PM", "isNow": false }] }` |
-| `POST /api/book` | Create the booking | `{ "ok": true, "firstName": "Carlos", "serviceLabel": "Skin fade", "startLabel": "2:15 PM", "backByLabel": "2:10 PM", "isNow": false }` |
-| `GET /api/health` | Uptime check | `{ "ok": true, "mode": "live", "setmore": "ok" }` (Setmore check cached 5 min) |
+| `GET /api/catalog` | Everything the first steps need | `{ "business": { "name": "Northside Studio", "contactPhoneLabel": "(403) 555-0100", "bookingOpen": true, "maxDaysAhead": 30 }, "services": [{ "id": "…", "name": "Skin fade", "durationLabel": "45 min", "priceLabel": "$45", "staffIds": ["…"] }], "staff": [{ "id": "…", "name": "Alex" }] }` |
+| `GET /api/availability?service=<id>&staff=<id or any>` | Open times for the whole booking window | `{ "days": [{ "date": "2026-12-08", "label": "Tue", "dateLabel": "Dec 8", "longLabel": "Tuesday, December 8", "slots": [{ "start": "2026-12-08T14:15:00-07:00", "label": "2:15 PM" }] }] }` (only days with slots; "Today"/"Tomorrow" as `label` where they apply) |
+| `POST /api/book` | Create a booking | `201 { "token": "…", "firstName": "Carlos", "serviceName": "Skin fade", "staffName": "Alex", "longDateLabel": "Tuesday, December 8", "timeLabel": "2:15 PM" }` |
+| `GET /api/health` | Uptime check | `{ "ok": true, "db": "ok" }`, or `503 { "ok": false, "db": "down" }` |
 
-Service `id` is the kiosk button id from config. Setmore keys stay on the server.
+`/api/catalog` lists only active services with at least one active staff member, and only active staff; `staffIds` per service lists only active staff. Prices and lengths are formatted on the server (`priceLabel` is `null` when there's no price).
 
 **`POST /api/book` request body**
 
 ```json
 {
-  "service": "skin-fade",
-  "start": "2026-11-18T14:15:00-07:00",
-  "firstName": "Carlos",
+  "service": "<service id>",
+  "staff": "any",
+  "start": "2026-12-08T14:15:00-07:00",
+  "name": "Carlos Mendes",
   "phone": "4035550123"
 }
 ```
 
-**What `/api/book` does, in order**
+**What `/api/book` does, in order** (the core lives in `lib/booking.ts`, shared with the admin form)
 
-1. Validate the body with Zod: known service, `start` is today in `America/Edmonton`, name matches the rules in section 3, phone is 10 digits (converted to `+1XXXXXXXXXX`).
-2. Check `/api/status` logic says `open`.
-3. Fetch busy times fresh and call `fits(start)`. If it doesn't fit, return `409 SLOT_TAKEN` with fresh slots.
-4. Duplicate check: if an appointment already exists at this start with this phone, return success without booking again.
-5. Call `createBooking`. On timeout, follow the create-timeout rule in section 7.
-6. Return the success body.
+1. Rate limit: at most 5 attempts per IP per 10 minutes (in memory). Over → `429 RATE_LIMITED`.
+2. Validate with Zod: the service exists and is active; `staff` is `"any"` or an active staff member who offers it; `start` is ISO with an offset; name and phone follow section 3.
+3. `settings.booking_open` must be true, else `423 BOOKING_CLOSED`.
+4. Duplicate check: a `booked` appointment with this phone, service and start already exists → return it as a `201` success (this makes a double tap harmless).
+5. Phone limit: 3 or more upcoming `booked` appointments for this phone → `409 PHONE_LIMIT`.
+6. Load that day for the candidate staff and check `fits()`. If no candidate fits → `409 SLOT_TAKEN` with fresh `days`.
+7. Pick the staff member (`pickStaff` for "Anyone"), insert with a new token. On error `23P01`: for "Anyone", try the next free staff member once; otherwise `409 SLOT_TAKEN` with fresh `days`.
+8. Return the success body.
 
-**Errors:** every error is `{ "error": "<CODE>", "message": "<for logs, not shown to customers>" }`.
+**Errors:** every error is `{ "error": "<CODE>", "message": "<for logs, never shown to customers>" }`.
 
-| Status | Code | Kiosk shows |
+| Status | Code | Booking page shows |
 | --- | --- | --- |
-| 400 | `INVALID_INPUT` (+ `fields`) | Field errors on Details |
-| 403 | `NOT_A_KIOSK` | "This page only works on the shop's kiosk." (stays until reload) |
-| 409 | `SLOT_TAKEN` (+ `slots`) | Time screen with fresh times and "That time was just taken. Please pick another." |
-| 423 | `CLOSED` | Welcome in its closed state |
-| 429 | `RATE_LIMITED` | Error screen (the speed bump in section 12) |
-| 502 | `UPSTREAM` | Error screen |
+| 400 | `INVALID_INPUT` (+ `fields`) | Field errors on Details; anything else → Error screen |
+| 409 | `SLOT_TAKEN` (+ `days`) | Time step with the fresh days and the "just taken" note |
+| 409 | `PHONE_LIMIT` | The phone-limit error under the phone field |
+| 423 | `BOOKING_CLOSED` | Service step in its paused state |
+| 429 | `RATE_LIMITED` | Error screen, rate-limit wording |
+| 500 | `SERVER` | Error screen |
 
-## 10. Configuration and environment variables
+### 9.2 Pages with server logic
 
-Everything specific to Jaribu lives in `config/shop.ts`, and every secret lives in environment variables. A second shop later means a new config file plus new env vars. No code changes.
+| Route | What it does |
+| --- | --- |
+| `/b/[token]` | Server page: loads the appointment by token and shows the manage screen. Server action `cancelBooking(token)`: sets `cancelled` and `cancelled_at` if the booking is `booked` and hasn't started. |
+| `/b/[token]/calendar.ics` | Route handler: a one-event iCalendar file (`text/calendar`), built by a pure function in `lib/ics.ts`. Summary "Skin fade with Alex", the business name as location, the manage link in the description, times in UTC. |
 
-```ts
-// config/shop.ts
-export const shop = {
-  name: "Jaribu Barbershop",
-  timezone: "America/Edmonton",
-  walkInsEnabled: true,          // false = kiosk shows "closed for today"
+### 9.3 Admin server actions
 
-  // 24h "HH:mm". null = closed all day. lastStart = latest walk-in START time.
-  hours: {
-    mon: { open: "10:00", close: "21:00", lastStart: "20:30" },
-    tue: { open: "10:00", close: "21:00", lastStart: "20:30" },
-    wed: { open: "10:00", close: "21:00", lastStart: "20:30" },
-    thu: { open: "10:00", close: "21:00", lastStart: "20:30" },
-    fri: { open: "10:00", close: "21:00", lastStart: "20:30" },
-    sat: { open: "10:00", close: "21:00", lastStart: "20:30" },
-    sun: { open: "10:00", close: "21:00", lastStart: "20:30" },
-  },
+Every admin page and **every** server action calls `requireAdmin()` first (a layout doesn't protect actions). Each action validates its input with Zod and calls `revalidatePath` for the page it changes.
 
-  // Fallback only if Setmore's API doesn't return blocked time.
-  // e.g. { days: ["mon", "tue"], start: "13:00", end: "13:30" }
-  breaks: [] as { days: string[]; start: string; end: string }[],
+| Page | Actions |
+| --- | --- |
+| Login | `login(password)`, `logout()` |
+| Bookings | `markArrived(id)`, `cancelAppointment(id)` |
+| New booking | `adminCreateBooking(input)`: `lib/booking.ts` with `source: "admin"`, notice 0, window up to 365 days, no rate or phone limit |
+| Services | `saveService(input)`, `deleteService(id)`, `moveService(id, "up" or "down")` |
+| Staff | `saveStaff(input)` (name, active, services and weekly hours together, in one `db.batch`), `deleteStaff(id)`, `moveStaff(id, "up" or "down")` |
+| Time off | `addTimeOff(input)`, `removeTimeOff(id)` |
+| Settings | `saveSettings(input)`, `loadDemoData()` (refuses unless there are no services and no staff) |
 
-  slots: { stepMin: 15, bufferMin: 5, leadMin: 10, maxOptions: 6 },
-  kiosk: { idleResetSec: 60, doneResetSec: 10, errorResetSec: 15, backByMin: 5 },
+The new-booking form gets its time options from a server action `adminAvailability(service, staff, date)` that runs the same engine with notice 0.
 
-  bookingUrl: "https://jaribubarbershopltd.setmore.com/",  // QR code target
+## 10. Settings and environment variables
 
-  // Order = order on screen: the six main walk-in services first, then the rest in her
-  // Setmore order (all 22, see section 3). setmoreKey is filled in during Part 3 (from the probe).
-  // mock = used only when SETMORE_MODE=mock.
-  services: [
-    { id: "haircut",   label: "Barber basic",         setmoreKey: "", mock: { priceCents: 3500, durationMin: 30 } },
-    { id: "skin-fade", label: "Skin fade",            setmoreKey: "", mock: { priceCents: 4500, durationMin: 45 } },
-    { id: "buzz-cut",  label: "Buzz cut",             setmoreKey: "", mock: { priceCents: 2500, durationMin: 15 } },
-    { id: "beard",     label: "Beard Trim & Line-up", setmoreKey: "", mock: { priceCents: 3000, durationMin: 23 } },
-    // … the other 18 services from the table in section 3, in the same shape
-  ],
-} as const;
-```
-
-Her hours come from her Setmore page (open daily, 10 AM–9 PM). The `lastStart` of 20:30 and the 5-minute buffer are suggestions: confirm both with her.
-
-**Environment variables** (commit `.env.example` with blank values; never commit `.env.local`):
+Everything business-specific lives in the `settings` table and is edited in the admin. Only secrets and the database address are environment variables.
 
 | Name | Example | Notes |
 | --- | --- | --- |
-| `SETMORE_MODE` | `mock` or `live` | `mock` for Parts 1–2 and local UI work |
-| `SETMORE_BASE_URL` | `https://developer.setmore.com/api/v2` | Change it if the official docs say otherwise |
-| `SETMORE_REFRESH_TOKEN` | (secret) | From Setmore after API approval. Server only. |
-| `SETMORE_ACCOUNT_ID` | `acc_…` (from the probe) | Setmore account id. Required by `/slots` and `POST /bookings`. |
-| `SETMORE_STAFF_KEY` | `staff_…` (from the probe) | Her staff id, sent as `provider_id` |
-| `KIOSK_SECRET` | 64 random hex characters | Used once to register the iPad (Part 4). Generate with `openssl rand -hex 32`. |
-| `MOCK_FAIL` | empty, `taken` or `down` | Development only: simulates failures in mock mode |
+| `DATABASE_URL` | `postgresql://…neon.tech/neondb?sslmode=require` | Neon connection string. Dev branch locally and on previews, main branch in production. |
+| `ADMIN_PASSWORD` | a long passphrase | The owner's login. At least 12 characters; the app refuses to start the login otherwise. |
+| `SESSION_SECRET` | 64 random hex characters | Signs the admin cookie. Changing it logs everyone out. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 
-Use separate values for development (test Setmore account) and production (her account) in Vercel's environment settings.
+Commit `.env.example` with blank values. Never commit `.env.local`. Never give a variable the `NEXT_PUBLIC_` prefix.
 
 ## 11. Project structure
 
-The kiosk is a single page with no URL changes. One `useReducer` moves between screens, so the iPad never navigates away and browser history can't get in the way.
-
 ```
-walk-in-kiosk/
+(repo root)
 ├─ app/
-│  ├─ layout.tsx            # Inter font, globals, viewport (no pinch zoom)
-│  ├─ globals.css           # Tailwind theme from section 4
-│  ├─ page.tsx              # the kiosk: screen state machine
+│  ├─ layout.tsx              # Inter, globals, normal viewport (zoom allowed)
+│  ├─ globals.css             # Tailwind theme from section 4
+│  ├─ page.tsx                # the public booking flow: step state machine
+│  ├─ manifest.ts
+│  ├─ b/[token]/
+│  │  ├─ page.tsx             # manage booking
+│  │  ├─ actions.ts           # cancelBooking
+│  │  └─ calendar.ics/route.ts
+│  ├─ admin/
+│  │  ├─ login/page.tsx
+│  │  ├─ actions.ts           # login, logout
+│  │  └─ (app)/               # everything behind requireAdmin()
+│  │     ├─ layout.tsx        # top bar and tabs
+│  │     ├─ page.tsx          # Bookings day view
+│  │     ├─ bookings/new/page.tsx
+│  │     ├─ services/page.tsx, services/[id]/page.tsx
+│  │     ├─ staff/page.tsx, staff/[id]/page.tsx
+│  │     ├─ time-off/page.tsx
+│  │     ├─ settings/page.tsx
+│  │     └─ actions.ts        # (or one actions.ts per folder, whichever stays smaller)
 │  └─ api/
-│     ├─ status/route.ts
-│     ├─ services/route.ts
-│     ├─ slots/route.ts
+│     ├─ catalog/route.ts
+│     ├─ availability/route.ts
 │     ├─ book/route.ts
 │     └─ health/route.ts
 ├─ components/
-│  ├─ ui/                   # Button, OptionTile, TextField, Screen, Banner, QrBlock
-│  └─ screens/              # Welcome, Service, Time, Details, Done, Error
+│  ├─ ui/                     # Button, OptionTile, TextField, Screen, QrBlock
+│  ├─ booking/                # ServiceStep, StaffStep, TimeStep, DetailsStep, DoneStep, ErrorStep
+│  └─ admin/                  # small pieces used by admin pages (forms, rows)
 ├─ lib/
-│  ├─ setmore/
-│  │  ├─ types.ts           # adapter interface (section 7)
-│  │  ├─ mock.ts
-│  │  ├─ live.ts
-│  │  └─ index.ts           # getSetmoreClient(): mock or live from SETMORE_MODE
-│  ├─ slots/
-│  │  ├─ engine.ts          # findSlots, fits (section 8)
-│  │  └─ engine.test.ts
-│  ├─ time.ts               # today(), "HH:mm" → DateTime, "2:15 PM" labels
-│  ├─ hours.ts              # open / before_open / closed
-│  ├─ validation.ts         # Zod schemas, phone → +1XXXXXXXXXX
-│  └─ kiosk-auth.ts         # Part 4: cookie check
-├─ proxy.ts                # Part 4: /setup?key=… registers the iPad (sets the kiosk cookie)
-├─ config/shop.ts
-├─ scripts/setmore-probe.ts
-├─ fixtures/setmore/        # scrubbed sample responses
-├─ docs/SPEC.md             # this document
+│  ├─ db/
+│  │  ├─ schema.ts            # section 7
+│  │  └─ index.ts             # the Drizzle client (neon-http)
+│  ├─ slots/engine.ts, engine.test.ts      # section 8
+│  ├─ availability.ts         # builds StaffDays from the database, the booking window
+│  ├─ booking.ts              # createBooking core (section 9.1)
+│  ├─ settings.ts             # getSettings()
+│  ├─ time.ts                 # zone-aware helpers and labels
+│  ├─ format.ts               # price, length and phone labels
+│  ├─ validation.ts           # Zod schemas (public + admin)
+│  ├─ rate-limit.ts           # in-memory limiter
+│  ├─ admin-auth.ts           # password check, session cookie, requireAdmin()
+│  ├─ ics.ts                  # iCalendar text
+│  ├─ demo-data.ts
+│  └─ api.ts                  # json() and apiError() helpers
+├─ drizzle/                   # generated SQL migrations (committed)
+├─ drizzle.config.ts
+├─ docs/SPEC.md
 ├─ .env.example
-└─ vitest.config.ts
+└─ vitest.config.mts
 ```
 
-**Kiosk state machine** (`app/page.tsx`):
+**Booking flow state machine** (`app/page.tsx`):
 
 ```ts
-type State =
-  | { screen: "welcome" }
-  | { screen: "service" }
-  | { screen: "time"; serviceId: string; notice?: "taken" }
-  | { screen: "details"; serviceId: string; slot: SlotDTO }
-  | { screen: "done"; result: BookingResult }
-  | { screen: "error" };
+type Step =
+  | { step: "service" }
+  | { step: "staff"; serviceId: string }
+  | { step: "time"; serviceId: string; staffId: string | "any"; notice?: "taken" }
+  | { step: "details"; serviceId: string; staffId: string | "any"; slot: SlotDTO; dayLongLabel: string }
+  | { step: "done"; result: BookingResult }
+  | { step: "error"; kind: "server" | "rate" };
 ```
 
-The idle timer resets on any tap and dispatches `{ type: "reset" }` back to `welcome`. Each screen component gets only the data and callbacks it needs.
+Each forward move calls `history.pushState`, and a `popstate` listener goes back one step, so the phone's back button works. Done and Error replace the history entry instead, so Back from Done doesn't reopen a used Details step.
+
+**`lib/time.ts`** takes the zone as an argument (`nowIn(zone)`, `atTime(date, "HH:mm", zone)`, `parseIn(iso, zone)`, `timeLabel`, `dayLabels`). Nothing outside it creates zoned `DateTime`s.
+
+**npm scripts:** `dev`, `build`, `start`, `lint`, `test`, plus `db:generate` (`drizzle-kit generate`), `db:migrate` (`drizzle-kit migrate`) and `vercel-build` (`drizzle-kit migrate && next build`), so every Vercel deploy applies new migrations to its own database first. `drizzle.config.ts` loads `.env.local` with `process.loadEnvFile` when the file exists. (**VERIFY** that Vercel runs `vercel-build` instead of `build`.)
 
 ## 12. Security and privacy
 
-Two things must never happen: someone outside the shop books or wipes appointments, or the Setmore token leaks. The rules below prevent both while collecting as little personal data as possible.
+Three things must never happen: someone other than the owner sees customer details or changes the schedule, a secret leaks, or two customers get the same time.
 
-**Secrets**
+**Owner login**
 
-- The Setmore refresh and access tokens live only on the server. Never give an env var the `NEXT_PUBLIC_` prefix, and never send a token to the browser.
-- `.env.local` is in `.gitignore`. If a secret is ever committed, rotate it right away.
+- `ADMIN_PASSWORD` is compared with a timing-safe comparison of SHA-256 hashes, so length doesn't leak.
+- At most 5 failed logins per IP per 15 minutes (in memory).
+- On success, set an `admin` cookie: `<expiry>.<HMAC-SHA256(expiry, SESSION_SECRET)>`, `httpOnly`, `Secure` (except on localhost), `SameSite=Lax`, `Path=/admin`, 30 days. `requireAdmin()` checks the signature (timing-safe) and the expiry and redirects to `/admin/login` otherwise.
+- Every admin page **and** every admin server action calls `requireAdmin()`. Server actions get Next.js's built-in origin check against cross-site posts.
+- To change the password or log out every device: change the env var (and `SESSION_SECRET`) in Vercel and redeploy.
 
-**Only the shop's iPad can book**
+**Public page**
 
-- Every API route except `/api/health` requires an `httpOnly`, `Secure`, `SameSite=Strict` cookie named `kiosk`.
-- The cookie's value is an HMAC of a fixed string, signed with `KIOSK_SECRET`. The server checks it with a timing-safe comparison.
-- `GET /setup?key=<KIOSK_SECRET>` (handled in `proxy.ts`) sets the cookie and shows the kiosk **at that same address**, with no redirect. A wrong or missing key returns 403. The response sends `Referrer-Policy: no-referrer`, so the key never leaks in a Referer header.
-- On iOS, a home-screen web app keeps its own cookies, separate from Safari. So add the app to the home screen **from the `/setup?key=…` URL**. Because the address keeps the key, the icon re-registers on every launch and the cookie never goes stale. The manifest deliberately has no `start_url`, so iOS opens the address the icon was added from.
-- Trade-off: the setup URL (with the key) appears in Vercel's request logs on every launch. Only people with access to the Vercel project can see them.
-- Any other device sees: "This page only works on the shop's kiosk."
-- If the iPad is lost, change `KIOSK_SECRET` in Vercel and redeploy. The old cookie stops working.
-- Speed bump: at most 10 bookings per 10 minutes, checked in server memory. This isn't perfect on serverless, but it's enough to stop a stuck button or a prank.
+- `/api/book` is rate-limited per IP and capped at 3 upcoming bookings per phone. In-memory limits aren't shared between serverless instances; that's acceptable for v2 (a CAPTCHA is in the backlog).
+- Manage tokens are 32 random bytes from `crypto.randomBytes`, unguessable. The manage page shows the first name only, never the phone.
+- Public routes never return other customers' details: availability returns times only.
 
 **Personal data**
 
-- Collect only a first name and phone number, and send both straight to Setmore, where her other customers' details already live. **The app stores nothing.**
-- Server logs record status codes, routes and durations, never names or phone numbers.
-- Alberta's private-sector privacy law (PIPA) applies to the shop. Keep the hint under the phone field ("For your booking confirmation.") and get her OK on the wording before launch.
-- Whether the customer gets a confirmation text depends on her Setmore notification settings. Check them together in Part 5.
+- The app now **stores** customer names and phone numbers. Collect only those two fields.
+- Under the phone field: "So we can reach you about your booking." Before a real business uses it, add a short privacy note (who stores the data, why, how to ask for deletion) and get the owner's OK. In Alberta, private businesses fall under PIPA; elsewhere check the local law.
+- Logs record routes, status codes, durations and error types, **never names or phone numbers**. Never log request bodies.
+- Deleting old customer data automatically is in the backlog. Until then the owner can ask you to remove a customer's bookings.
 
-**Device and dependencies**
+**Secrets and dependencies**
 
-- The iPad runs Guided Access with a passcode only she and you know (section 14).
-- Keep dependencies few. Run `npm audit` and update packages once a month (runbook).
+- `.env.local` is in `.gitignore`. If a secret is ever committed, rotate it straight away (new Neon password, new `ADMIN_PASSWORD`, new `SESSION_SECRET`).
+- Keep dependencies few. Run `npm audit` and update packages once a month.
 
 ## 13. Build plan
 
-Seven parts, each ending with something that works and can be tested. Send the prompts in order, one at a time, after the Master context prompt (Appendix). Test and commit between prompts.
+Each Part ends with something that works. Send the prompts in order, one at a time; test and commit between prompts. `CLAUDE.md` already gives the agent the master context.
 
-### Part 0: Prerequisites (no code)
+### Part 1: Reset and database
 
-**Goal:** everything in place to start building, with the Setmore API request already sent, since approval can take a while.
+**Goal:** the kiosk and Setmore code is gone, the database exists with every table, and the app builds and deploys again.
 
-- [ ] Confirm with the barber: the 6 services, her hours, `lastStart` (20:30?), a 5-minute buffer, whether she takes fixed breaks, collecting first name + phone, and moving to Setmore Pro.
-- [ ] She upgrades to Setmore Pro, or confirms she's on it.
-- [ ] Create a **test Setmore account** with your own email: one staff member, the same 6 services, the same hours.
-- [ ] Email api@setmore.com using the Appendix template. Ask for access on the test account and on hers, and ask whether the test account also needs Pro.
-- [ ] Install current Node.js LTS, Git and your editor (Cursor, VS Code or similar).
-- [ ] Create a GitHub repo `walk-in-kiosk` and a Vercel account (Hobby for now).
-- [ ] Generate `KIOSK_SECRET` with `openssl rand -hex 32` and keep it in your password manager.
+**Before you start:** do "Database setup" in section 14 (Neon account, dev branch, `.env.local`).
 
-**Done when:** the API request is sent, the test account mirrors her setup, and the repo exists.
-
-### Getting started on Windows (do this once, before Part 1)
-
-These steps take you from an empty computer to an AI editor with the project open and saved on GitHub. Run the commands in PowerShell, one block at a time, and check each result before moving on.
-
-**Step 1: Install the tools**
-
-1. **Node.js:** download the **LTS** version from nodejs.org and install it with the defaults.
-2. **Git:** download from git-scm.com and install it with the defaults.
-3. **AI code editor:** Cursor (cursor.com) is easiest. VS Code with an AI extension also works.
-4. **Close PowerShell and open a new window** so it finds the new tools. Check that both print a version number:
-
-   ```powershell
-   node -v
-   git --version
-   ```
-
-   If either says "not recognized", reinstall that tool and open a new PowerShell window again.
-5. Tell Git who you are (one time):
-
-   ```powershell
-   git config --global user.name "Your Name"
-   git config --global user.email "you@example.com"
-   ```
-
-6) Allow npm and npx to run in PowerShell (one time). Windows blocks them by default with the error "running scripts is disabled on this system":
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-Type `Y` if asked. This only changes your own user account.
-
-7. Create the parent folder if it doesn't exist yet: `mkdir $HOME\Documents\Walk_In_Kiosk_Barber_App`. (`$HOME` is your user folder, e.g. `C:\Users\srbzk`.)
-
-**Step 2: Create the project**
-
-```powershell
-cd $HOME\Documents\Walk_In_Kiosk_Barber_App
-npx create-next-app@latest walk-in-kiosk --ts --tailwind --eslint --app --no-src-dir --import-alias "@/*"
-```
-
-Press Enter for any questions it asks, and wait for "Success". This creates the `walk-in-kiosk` folder **and** sets up Git inside it. Then:
-
-```powershell
-cd walk-in-kiosk
-npm run dev
-```
-
-Open http://localhost:3000. If you see the Next.js welcome page, it works. Press Ctrl + C to stop it.
-
-**From now on, run every command from inside `walk-in-kiosk`.** Your PowerShell prompt should end in `\walk-in-kiosk>`. If Git says "not a git repository", you're in the wrong folder.
-
-**Step 3: Add this spec to the project**
-
-1. In this doc, click the doc's name → **Export** → **Markdown**.
-2. In File Explorer, open the `walk-in-kiosk` folder, create a folder named `docs`, move the downloaded file into it, and rename it `SPEC.md`.
-
-**Step 4: Save it to GitHub**
-
-1. On github.com, click **New repository**, name it `walk-in-kiosk`, leave every box unchecked (no README) and click **Create repository**.
-2. In PowerShell, inside `walk-in-kiosk`, run this with your real GitHub username in place of `YOUR-USERNAME`:
-
-   ```powershell
-   git add .
-   git commit -m "Initial project and spec"
-   git remote add origin https://github.com/YOUR-USERNAME/walk-in-kiosk.git
-   git branch -M main
-   git push -u origin main
-   ```
-
-   Sign in if a GitHub window pops up. Refresh the repo page: your files should be there.
-
-**Step 5: Start Claude Code**
-
-1. Install Claude Code (one time) in PowerShell: `irm https://claude.ai/install.ps1 | iex`. Close and reopen PowerShell, then check with `claude --version`.
-2. Copy the **Master context prompt** (Appendix A) into a new file `CLAUDE.md` in the `walk-in-kiosk` folder. Claude Code reads it automatically at the start of every session, so you never paste it again.
-3. In PowerShell, inside `walk-in-kiosk`, type `claude` and log in the first time.
-4. Paste **Prompt 1.1** below. Review and approve the changes it asks to make.
-
-**After every prompt, save your work:**
-
-```powershell
-git add .
-git commit -m "Part 1.1 setup"
-git push
-```
-
-Change the message each time, e.g. "Part 1.2 screens".
-
-### Part 1: Kiosk screens on mock data
-
-**Goal:** the whole kiosk works end to end on an iPad-sized screen, using fake data. You can show this to the barber before any Setmore access exists.
-
-**Before you start:** finish "Getting started on Windows" above. The app is created, `docs/SPEC.md` is in place, and the project is open in your AI editor.
-
-**Prompt 1.1: setup**
+**Prompt 1.1: remove the kiosk**
 
 ```
-Read docs/SPEC.md sections 1, 4, 6, 10 and 11. We are doing Part 1, prompt 1.1 only.
-- Replace app/globals.css with the Tailwind theme and kiosk CSS from section 4.
-- Load Inter with next/font as the CSS variable --font-inter in app/layout.tsx.
-- In app/layout.tsx set the viewport: width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no.
-- Create config/shop.ts exactly as in section 10.
-- Create .env.example with the variables from section 10 (blank values). Make sure .env.local is in .gitignore.
-- Create the folders from section 11 (empty placeholder files where needed).
-- Install only: luxon, @types/luxon, zod, react-qr-code, vitest. No other packages.
-- Add an npm script "test": "vitest".
-Don't build any screens yet. When done, list the files you created or changed.
+Read docs/SPEC.md sections 1, 4, 6 and 11. Part 1, prompt 1.1 only.
+We're turning the v1 Setmore walk-in kiosk into the v2 general booking app. Remove what no longer applies:
+- Delete lib/setmore/, config/, fixtures/, scripts/ (if empty), proxy.ts, lib/kiosk-auth.ts, lib/hours.ts, lib/health.ts, lib/client.ts, lib/slots/ (engine and today, with their tests; Part 2 rewrites them), components/screens/, components/ui/Banner.tsx, and app/api/status, services, slots and book. Delete the tests of anything you delete.
+- Replace app/page.tsx with a placeholder Screen that says "Booking page coming soon."
+- Make app/api/health return { ok: true } for now.
+- Rename lib/speed-bump.ts to lib/rate-limit.ts as a generic limiter: allow(key, limit, windowMs, now?) and a reset for tests. Update its tests.
+- Make lib/time.ts take the time zone as an argument (section 11) instead of importing config. Drop the Setmore-specific parts of lib/validation.ts and lib/api.ts (upstreamError); keep what Part 3 can reuse.
+- Apply section 4: the new globals.css, a normal viewport (zoom allowed), the new type scale and touch sizes in components/ui, Button gets a danger variant. Update app/layout.tsx and app/manifest.ts names to "Booking App".
+- Update .env.example to section 10.
+npm test and npm run build must pass. List what you deleted, kept and changed.
 ```
 
-**Prompt 1.2: components and screens**
+**Prompt 1.2: the database**
 
 ```
-Read docs/SPEC.md sections 3, 4 and 11. Part 1, prompt 1.2 only.
-1. Build the UI components in components/ui (Button, OptionTile, TextField, Screen, Banner, QrBlock), using only the design tokens and sizes from section 4.
-2. Build the six screens in components/screens exactly as the wireframes and copy in section 3. Use hard-coded sample data for now.
-3. Build app/page.tsx as the state machine in section 11 and wire the screens together. Include:
-   - the idle reset to Welcome after 60 s with no taps (any tap restarts the timer)
-   - Done returns to Welcome after 10 s, Error after 15 s
-   - a 150 ms fade between screens, turned off under prefers-reduced-motion
-Design for iPad portrait (820x1180) and check it also works in landscape. No new packages. Keep components small and readable.
-```
-
-**Prompt 1.3: mock backend and wiring**
-
-```
-Read docs/SPEC.md sections 7, 9 and 10. Part 1, prompt 1.3 only.
-1. Create lib/setmore/types.ts exactly as in section 7. Create lib/setmore/mock.ts implementing SetmoreClient in memory: services from the config mock values; 4 appointments today at 11:00-11:30, 13:00-13:45, 15:30-16:00 and 18:00-18:20 (America/Edmonton); a 300 ms delay; MOCK_FAIL=taken and MOCK_FAIL=down as described in section 7. lib/setmore/index.ts returns the mock when SETMORE_MODE=mock.
-2. Create lib/time.ts (today's date and DateTimes in America/Edmonton, "2:15 PM" labels) and lib/hours.ts (open / before_open / closed, from config).
-3. Create the API routes from section 9: status, services, slots, book, health. For now /api/slots returns the next 6 quarter-hours from now that don't overlap a mock appointment (a simple placeholder loop; the real engine comes in Part 2). /api/book validates the body with Zod (lib/validation.ts) and calls the mock createBooking.
-4. Replace the sample data in app/page.tsx with calls to these routes, including loading states, the 409 SLOT_TAKEN flow and the error screen.
-Don't add the kiosk cookie yet (that's Part 4).
+Read docs/SPEC.md sections 6, 7, 10 and 11. Part 1, prompt 1.2 only.
+1. Install drizzle-orm and @neondatabase/serverless, and drizzle-kit as a dev dependency. No other packages.
+2. Write lib/db/schema.ts with every table, column, default, check, foreign key and index in section 7, and lib/db/index.ts exporting a Drizzle client using the neon-http driver and DATABASE_URL (server only).
+3. Write drizzle.config.ts (loads .env.local with process.loadEnvFile when it exists) and the npm scripts db:generate, db:migrate and vercel-build from section 11.
+4. Generate the first migration. Then add a custom migration (drizzle-kit generate --custom) with the btree_gist extension, the appointments_no_overlap exclusion constraint from section 7, and the insert of the default settings row.
+5. Make /api/health run "select 1" and return { ok, db } as in section 9.1 (503 when it fails).
+6. lib/settings.ts: getSettings() reads the single row.
+Run npm run db:migrate against my dev database and show me the result. Tell me exactly how to check the tables in the Neon console.
 ```
 
 **Done when**
 
-- [ ] With `npm run dev` in an iPad-sized browser window, the full flow works from Welcome to Done.
-- [ ] Back works on every screen, and the idle reset works.
-- [ ] `MOCK_FAIL=taken` shows "That time was just taken". `MOCK_FAIL=down` shows the error screen.
-- [ ] Changing the hours in config to test shows both closed states.
-- [ ] It looks right on a real iPad: run `npm run dev -- -H 0.0.0.0` and open `http://<your-computer-ip>:3000` on the iPad over the same Wi-Fi.
-- [ ] Pushed to GitHub, and a Vercel preview deploy works with `SETMORE_MODE=mock`.
+- [ ] `npm test` and `npm run build` pass.
+- [ ] In the Neon console (dev branch), every table from section 7 exists, `settings` has one row, and the constraint `appointments_no_overlap` is listed on `appointments`.
+- [ ] `http://localhost:3000/api/health` shows `{"ok":true,"db":"ok"}`.
+- [ ] Vercel env vars are set (section 14), a push deploys, and the live `/api/health` is OK.
 
-### Part 2: Slot engine
+### Part 2: Slot engine v2
 
-**Goal:** real availability logic, fully unit-tested, still running on mock data.
+**Goal:** availability logic for many staff, split hours, time off and buffers, fully unit-tested before any screen uses it.
 
 **Prompt 2.1: engine, tests first**
 
 ```
 Read docs/SPEC.md section 8. Part 2, prompt 2.1 only.
-1. Write lib/slots/engine.test.ts first, with every test case from the table in section 8 (Vitest, fixed dates, Luxon in America/Edmonton).
-2. Then implement lib/slots/engine.ts (fits and findSlots) exactly per the rules in section 8, until all tests pass.
-Pure functions only: no fetch, no Date.now(), no config import. Show me the test output.
+1. Write lib/slots/engine.test.ts first, with every test in the table in section 8 (Vitest, fixed dates, Luxon in America/Edmonton).
+2. Then implement lib/slots/engine.ts (fits, findSlots, pickStaff) exactly per the rules in section 8 until all tests pass.
+Pure functions only: no database, no Date.now(), no settings import. Show me the test output.
 ```
 
-**Prompt 2.2: use the engine everywhere**
+**Prompt 2.2: availability from the database**
 
 ```
-Read docs/SPEC.md sections 8, 9 and 10. Part 2, prompt 2.2 only.
-1. Add lib/slots/today.ts: builds SlotOptions for today from config (hours, lastStart, slot settings, breaks), the service length, and busy times from getSetmoreClient().listBusy(today).
-2. Make /api/slots use findSlots (delete the placeholder loop) and return labels as in section 9.
-3. Make /api/book follow the steps in section 9: validate, check open, fetch busy times fresh and call fits(), duplicate check, createBooking, then return the success body or 409 SLOT_TAKEN with fresh slots.
-4. Make the mock's createBooking add the booking to its in-memory appointments, so the booked time disappears for the next customer.
-5. Add unit tests for lib/validation.ts: names, phone formats, a start time that isn't today.
-```
-
-**Done when**
-
-- [ ] `npm test` passes: all engine and validation tests.
-- [ ] After booking 2:15, the next customer no longer sees 2:15 (mock).
-- [ ] A skin fade is never offered at a time that overlaps a mock appointment or ends after 21:00.
-- [ ] "Now" appears only when there's room right now.
-
-### Part 3: Live Setmore
-
-**Goal:** the kiosk reads from and writes to the **test** Setmore account.
-
-**Before you start:** API access is approved, the test account's refresh token is in `.env.local`, and `SETMORE_MODE` is still `mock`.
-
-**Prompt 3.1: probe the real API**
-
-```
-Read docs/SPEC.md section 7. Part 3, prompt 3.1 only.
-Write scripts/setmore-probe.ts (run with: npx tsx scripts/setmore-probe.ts) that:
-- gets an access token using SETMORE_REFRESH_TOKEN from .env.local and SETMORE_BASE_URL
-- calls the staff, services and bookings-by-staff (today and the next 7 days, following the cursor) endpoints, plus /slots for one service over the same range
-- saves each raw response to fixtures/setmore/<name>.json, with customer names, emails and phone numbers replaced by fake values
-- prints a short summary: account id, staff ids, service ids with durations and prices, number of bookings and their status values
-Read-only: the script must never create, change or delete anything. If an endpoint returns 404, log it and continue.
-```
-
-Then, yourself: read the fixtures, tick off the probe questions in section 7, and update this spec where reality differs (endpoints, formats, required fields). Fill in each service's `setmoreKey` in config, and set `SETMORE_ACCOUNT_ID` and `SETMORE_STAFF_KEY`.
-
-**Prompt 3.2: live reads**
-
-```
-Read docs/SPEC.md section 7 and the JSON files in fixtures/setmore/. Part 3, prompt 3.2 only.
-Implement listServices and listBusy in lib/setmore/live.ts (createBooking throws "not implemented" for now):
-- access token handling and the 401 refresh-once rule from section 7
-- Zod schemas for Setmore's responses, based on the fixtures
-- map to the Service and Busy types, convert all times to America/Edmonton, and exclude cancelled appointments
-- 8 s timeout per request; cache services for 10 minutes; never cache appointments
-- never log names or phone numbers
-Add unit tests that run the mapping functions against the fixture files. lib/setmore/index.ts returns the live client when SETMORE_MODE=live.
-```
-
-Test it: set `SETMORE_MODE=live`, add a few appointments in the test Setmore account by hand, and check the kiosk skips those times.
-
-**Prompt 3.3: live booking**
-
-```
-Read docs/SPEC.md sections 7 and 9 and the fixtures. Part 3, prompt 3.3 only.
-Implement createBooking in lib/setmore/live.ts: create the customer (POST /customers), then the appointment (POST /bookings with type APPOINTMENT, account id and staff id from env, service id from config, the customer id in consumer_ids, start and end, cost, notes "Walk-in (kiosk)"). Use the field names confirmed by the fixtures, and follow the create-timeout rule in section 7: never retry a create blindly, re-fetch and check instead.
-Implement the duplicate check in /api/book. If you need the customer's phone on busy items, add an optional customerPhone field to the Busy type and update section 7 of the spec to match.
-Then give me a short checklist of manual tests to run against the test account.
+Read docs/SPEC.md sections 7, 8 and 11. Part 2, prompt 2.2 only.
+Write lib/availability.ts:
+- pure helpers: windowsFor(date, weeklyHours, zone) and the booking-window date list (today through today + maxDaysAhead - 1, in the zone), with unit tests including the daylight-saving windowsFor test from section 8
+- getAvailability({ serviceId, staffId | "any", fromDate, toDate, noticeMin, now }): loads in as few queries as possible the service, the candidate staff (active, offering the service), their weekly hours, time off (theirs and everyone's) and non-cancelled appointments overlapping the range, builds a StaffDay per staff per date, runs findSlots, and returns days with their slots and the per-staff booking counts per day (for pickStaff)
+No routes or screens yet. Add a small test-only script or a temporary log that I can remove, so I can see real output against the dev database with some hand-entered rows.
 ```
 
 **Done when**
 
-- [ ] A kiosk booking appears in the test Setmore account at the right time, with the right service, the "Walk-in (kiosk)" note, and the customer's name and phone.
-- [ ] That time disappears from the kiosk **and** from the Setmore online booking page.
-- [ ] If you add an appointment in Setmore while a walk-in sits on the Details screen, their booking gets `SLOT_TAKEN`.
-- [ ] A bad token or no network shows the error screen and leaves no half-made bookings.
-- [ ] If Setmore has a slots endpoint: compare its times with ours on 3 different days and record which one you trust, and why, in section 8.
+- [ ] `npm test` passes: all engine and availability helper tests.
+- [ ] With staff, hours and a booking entered by hand in the Neon console (dev), `getAvailability` skips the booked time and respects the hours.
 
-### Part 4: Kiosk hardening
+### Part 3: Public booking page
 
-**Goal:** safe to leave unattended for an 11-hour day: only the iPad can book, and nothing falls over when the network does.
+**Goal:** a customer can book, see Done, add it to their calendar and cancel it, against the dev database.
 
-**Prompt 4.1: only the iPad can book**
+**Before you start:** enter one service, one staff member and their weekly hours by hand in the Neon console (or wait for demo data in Part 4.1 and do Part 3 after it; your choice).
 
-```
-Read docs/SPEC.md section 12. Part 4, prompt 4.1 only.
-Implement kiosk registration exactly as in section 12:
-- proxy.ts (matcher /setup): GET /setup?key=... compares the key with KIOSK_SECRET (timing-safe), sets the kiosk cookie (httpOnly, Secure, SameSite=Strict, Max-Age 400 days, Path=/) and shows the kiosk at that same address (rewrite to /, no redirect). Wrong or missing key: 403 plain text. (Originally a route handler with a redirect; changed in Part 5 so a home-screen icon keeps the key.)
-- lib/kiosk-auth.ts: the HMAC cookie value and a requireKiosk(request) helper.
-- Call requireKiosk in every API route except /api/health; return 403 NOT_A_KIOSK.
-- In app/page.tsx, a 403 shows "This page only works on the shop's kiosk." instead of the error screen.
-- Add the booking speed bump from section 12 to /api/book (10 per 10 minutes, in memory).
-Explain how to test this locally and on a Vercel preview.
-```
-
-Secure cookies need HTTPS, so test registration on a Vercel preview URL, not on your computer's local IP address.
-
-**Prompt 4.2: resilience**
+**Prompt 3.1: API**
 
 ```
-Read docs/SPEC.md sections 2, 3 and 9. Part 4, prompt 4.2 only.
-Make the kiosk resilient:
-- A "Reconnecting..." banner driven by navigator.onLine and the online/offline events; Book is disabled while offline.
-- Every client fetch times out after 10 s and goes to the error screen.
-- The Book button disables on the first tap and shows "Booking...".
-- On Welcome, poll /api/status every 60 s and switch between the open and closed states automatically.
-- Reload the page (only while on Welcome) after midnight America/Edmonton, and when the page becomes visible after being hidden, so a long-running iPad always runs the latest deploy.
-- An error boundary shows the Error screen if anything fails to render.
-Then go through every row of the failure table in section 2 and tell me how each one is handled.
+Read docs/SPEC.md sections 2, 3.1, 7, 8, 9.1 and 12. Part 3, prompt 3.1 only.
+1. lib/format.ts: price, length and phone labels per the copy rules, with tests.
+2. lib/validation.ts: the public booking schema (section 3.1 name and phone rules), with tests.
+3. lib/booking.ts: createBooking per steps 2–8 in section 9.1, used later by the admin too (options: source, noticeMin, window, whether limits apply). Catch the 23P01 exclusion error (check error.code, then error.cause?.code) and tell me what the error actually looks like.
+4. The routes: GET /api/catalog, GET /api/availability, POST /api/book (with the rate limit in step 1). Every error uses the codes in section 9.1. Never log names, phones or request bodies.
+Then give me PowerShell commands (Invoke-RestMethod) to try each route, including a double booking of the same time.
+```
+
+**Prompt 3.2: booking screens**
+
+```
+Read docs/SPEC.md sections 3.1, 4 and 11. Part 3, prompt 3.2 only.
+Build the booking flow in app/page.tsx as the state machine in section 11, with step components in components/booking, wired to the Part 3.1 routes:
+- Service, Staff (skipped when only one person offers the service), Time (day row + time grid, loading and empty states), Details, Done, Error, exactly as the wireframes and copy in section 3.1
+- the phone back button via pushState/popstate as described in section 11
+- the SLOT_TAKEN, PHONE_LIMIT, BOOKING_CLOSED and RATE_LIMITED handling from section 9.1
+- every client fetch times out after 10 s and goes to the Error step
+- a 150 ms fade between steps, off under prefers-reduced-motion
+Design for a phone (390x844) first and check it at 1280 wide. No new packages.
+```
+
+**Prompt 3.3: manage and calendar**
+
+```
+Read docs/SPEC.md sections 3.1 (Manage booking) and 9.2. Part 3, prompt 3.3 only.
+1. lib/ics.ts: a pure function that builds the iCalendar text for one booking (UTC times, CRLF line endings, escaped text), with tests.
+2. app/b/[token]/calendar.ics/route.ts serving it as text/calendar with a sensible filename.
+3. app/b/[token]/page.tsx and the cancelBooking server action, with every state and the inline confirm from section 3.1.
+4. Link Done's buttons to both.
 ```
 
 **Done when**
 
-- [ ] On a Vercel preview, your own phone shows "This page only works on the shop's kiosk."
-- [ ] After visiting `/setup?key=…` on the iPad, everything works.
-- [ ] Airplane mode mid-flow shows the banner without crashing, and turning it off recovers.
-- [ ] You've tested every row of the failure table in section 2 by hand.
+- [ ] On your phone (`npm run dev -- -H 0.0.0.0`, then `http://<computer-ip>:3000`), the full flow works from Service to Done.
+- [ ] A booked time disappears for the next customer, for that staff member only.
+- [ ] "Anyone" spreads bookings between staff, and Done names the person.
+- [ ] Booking the same time from two browser tabs: one succeeds, the other shows "That time was just taken."
+- [ ] Add to calendar works on iPhone and on a laptop. Cancelling frees the time.
+- [ ] Phone back button goes back one step.
 
-### Part 5: Polish, deploy and pilot
+### Part 4: Owner admin
 
-**Goal:** live in the shop on her real Setmore account, after a week of watching real customers use it.
+**Goal:** the owner can run the business from `/admin` without touching code or the database console.
+
+**Prompt 4.1: login, layout and settings**
+
+```
+Read docs/SPEC.md sections 3.2 (Login, Settings), 9.3, 10 and 12. Part 4, prompt 4.1 only.
+1. lib/admin-auth.ts: password check, signed session cookie and requireAdmin() exactly as in section 12, with tests for signing, verifying, expiry and tampering.
+2. /admin/login with the login and logout actions and the failed-login limit.
+3. app/admin/(app)/layout.tsx: the top bar and tabs from section 3.2 (pages that don't exist yet can show "Coming soon").
+4. The Settings page and saveSettings, including the time zone select and note, the booking page link with Copy link and the QR code (QrBlock), and Load demo data (lib/demo-data.ts from section 7) shown only on an empty install.
+Every admin page and action calls requireAdmin() first.
+```
+
+**Prompt 4.2: services and staff**
+
+```
+Read docs/SPEC.md sections 3.2 (Services, Staff) and 9.3. Part 4, prompt 4.2 only.
+Build the Services list and edit pages and the Staff list and edit pages with every field, rule and message in section 3.2: reorder with up/down, show/hide, delete (blocked for staff with upcoming bookings), staff services, and weekly hours with several ranges per day. Save a staff member's details, services and hours together in one db.batch. Validate every form with Zod on the server and show field errors inline.
+```
+
+**Prompt 4.3: bookings and time off**
+
+```
+Read docs/SPEC.md sections 3.2 (Bookings, New booking, Time off), 8 and 9.3. Part 4, prompt 4.3 only.
+1. The Bookings day view at /admin with the date and staff filters in the URL, Arrived and Cancel with confirm, cancelled rows in muted, and the empty state.
+2. New booking: the form, adminAvailability for the time options, and adminCreateBooking through lib/booking.ts (notice 0, up to 365 days, no rate or phone limit).
+3. The Time off page: list, add (for everyone or one person, with the "has N bookings during this time" note) and remove.
+```
+
+**Done when**
+
+- [ ] Logging in with a wrong password fails; 6 wrong tries locks you out for 15 minutes; logout works; `/admin` while logged out goes to login.
+- [ ] On an empty dev database, Load demo data fills everything and the public page works straight away.
+- [ ] Every Settings field changes what the public page shows (try booking off, notice, days ahead, time step).
+- [ ] Hidden services and inactive staff disappear from the public page. Weekly hours and time off change the open times.
+- [ ] A phone-in booking added in the admin blocks the time on the public page.
+- [ ] Arrived and Cancel work, and a cancelled time opens up again.
+
+### Part 5: Polish, hardening and launch
+
+**Goal:** something you'd be happy to show a business owner or put in your portfolio.
 
 **Prompt 5.1: polish pass**
 
 ```
-Read docs/SPEC.md sections 3 and 4. Part 5, prompt 5.1 only.
+Read docs/SPEC.md sections 2, 3 and 4. Part 5, prompt 5.1 only.
 Do a polish pass without adding features:
-- Compare every screen with the wireframes, copy and sizes in sections 3 and 4. List the differences, then fix them.
-- Make every tap target meet the minimum sizes, and check colour contrast.
-- Add aria-labels to icon-only buttons and make the flow usable with VoiceOver.
-- Remove unused code, console.log calls and unused dependencies.
-- Make sure npm run build passes with no type or lint errors.
+- Compare every public and admin screen with the wireframes, copy and sizes in sections 3 and 4. List the differences, then fix them.
+- Go through every row of the failure table in section 2 and tell me how each is handled; fix any gaps.
+- Tap targets, colour contrast, labels on every input, aria-labels on icon-only buttons, focus order, usable with VoiceOver.
+- Remove unused code, console.log calls and unused dependencies (react-qr-code stays).
+- npm run build passes with no type or lint errors.
 ```
 
 **Prompt 5.2: operations**
 
 ```
-Read docs/SPEC.md sections 9 and 14. Part 5, prompt 5.2 only.
-- Make /api/health return { ok, mode, setmore } as in section 9, with the Setmore check cached for 5 minutes and status 503 when Setmore fails.
-- Add app/manifest.ts (name "Walk-ins", display "standalone", white background) so the home-screen app opens full screen.
-- Write README.md: local setup, env vars, running the probe, deploying, registering the iPad, and a link to docs/SPEC.md.
+Read docs/SPEC.md sections 10, 11 and 14. Part 5, prompt 5.2 only.
+- Write README.md: what the app is, local setup, Neon setup, env vars, migrations, deploying a new install for a business, the admin, and a link to docs/SPEC.md.
+- Check app/manifest.ts and the page metadata (title = business name on public pages, "Admin" on admin pages).
+- Make sure .env.example matches section 10 and nothing secret is committed.
 ```
 
-**Go-live checklist**
+**Launch checklist (for each business)**
 
-- [ ] Upgrade Vercel to Pro (commercial use, section 6).
-- [ ] Set production env vars: her refresh token, account id and staff key, `SETMORE_MODE=live`, and a new `KIOSK_SECRET`. Put her service keys in config.
-- [ ] Optional: a custom domain such as `kiosk.<your-domain>`.
-- [ ] Add an UptimeRobot (or Better Stack) monitor on `/api/health`: 5-minute checks, email alerts to you.
-- [ ] Check her Setmore notification settings together: does a walk-in get a confirmation text?
-- [ ] Set up the iPad (section 14).
-- [ ] Pilot week: visit on two busy days, watch real customers, and note every hesitation. Fix the top three.
-- [ ] Get her sign-off, a testimonial, and permission to show it in your portfolio.
+- [ ] New Neon project, Vercel project and env vars (section 14). Vercel Pro if it's for real commercial use.
+- [ ] Owner sets Settings, services, staff, hours; makes a test booking and cancels it.
+- [ ] Privacy note agreed with the owner (section 12).
+- [ ] Optional custom domain, e.g. `book.<their-domain>`.
+- [ ] UptimeRobot monitor on `/api/health`: 5-minute checks, email alerts to you.
+- [ ] Print the QR code from Settings.
 
 ### Part 6+: Backlog
 
-Build these only when she asks for them, or when the pilot shows a real need. Effort: S = one session, M = two or three.
+Build these only when there's a real need. Effort: S = one session, M = two or three, L = more.
 
 | Feature | Why it helps | Effort | Notes |
 | --- | --- | --- | --- |
-| Reuse returning customers by phone | No duplicate customers in her Setmore | S | Needs a search-by-phone endpoint (see probe questions) |
-| Admin page with PIN: walk-ins off for today, change `lastStart`, hide a service | Small changes without a redeploy | M | First piece of stored state: use a small key-value store |
-| Group check-in ("+ Add another person") | A parent with two kids books back-to-back times | M | The engine needs to search for consecutive slots |
-| "Next open walk-in time" on Welcome or a TV | Fewer "how long's the wait?" questions | S | Reuses `findSlots` |
-| Weekly stats email | Shows her the value and supports renewal | M | Counts Setmore appointments with the kiosk note |
-| Multi-shop support | Set up shop #2 in an afternoon | M | One config per shop, picked by domain |
-| Our own "you're up next" texts | Customers can wait elsewhere | M | Adds a texting provider, a per-text cost and consent wording |
-| Second language | Serves more customers | S | Move all copy into one file first |
+| Email confirmations and reminders | Customers don't forget; manage link arrives by email | M | Email provider (e.g. Resend), optional email field, a cron for reminders |
+| Text reminders | Fewer no-shows | M | SMS provider, per-text cost, consent wording |
+| No-show status and stats | Owner sees who doesn't turn up | S | Extra status; a small weekly count |
+| Reschedule from the manage page | Fewer cancel-and-rebook steps | M | Reuse the Time step |
+| Walk-in mode (the v1 kiosk) | In-store iPad check-in for today | M | The v1 screens are in git history; book with `source: "kiosk"` |
+| Branding: logo and one accent colour | Looks like their business | S | One extra token, an uploaded image |
+| Customer list and history by phone | Owner sees regulars | M | Read-only view over appointments |
+| Automatic data clean-up | Privacy: delete customer details after N months | S | Vercel Cron; setting for N |
+| CAPTCHA on booking | Stops bots | S | Cloudflare Turnstile |
+| Staff logins | Each person sees their own day | M | Needs real accounts |
+| Many businesses on one site (SaaS) | One deploy for every client | L | Accounts, per-business data isolation, billing |
+| Payments and deposits | Fewer no-shows | L | Stripe |
+| Google Calendar sync | Owner keeps their calendar | L | OAuth, two-way sync is hard |
+| International phone numbers, other languages | More businesses | M | Move all copy into one file first |
 
 For any backlog item, use the same spec-first prompt:
 
 ```
 Read docs/SPEC.md. We are adding the backlog item "<feature name>" from Part 6.
-First, update the spec: change or add the relevant sections (screens, copy, API, config, tests) and show me the changes. Wait for my OK.
+First, update the spec: change or add the relevant sections (screens, copy, data model, API, tests) and show me the changes. Wait for my OK.
 Then implement it with tests, without changing unrelated code.
 ```
 
-## 14. iPad setup, operations and runbook
+## 14. Setup, deployment and runbook
 
-The iPad takes about 15 minutes to set up. After that, most problems are fixed by re-opening the setup link or updating one environment variable.
+### Database setup (once per business, plus one dev branch for you)
 
-**iPad setup**
+Neon's screens change from time to time. If a button has moved, look for "Connection string" or "Connect".
 
-1. Use any iPad on a recent iPadOS. Keep it plugged in, on a lockable stand or wall mount near the door, on the shop's Wi-Fi.
-2. Settings → Display & Brightness → Auto-Lock → **Never**.
-3. Turn on a Focus or Do Not Disturb mode so notifications never pop up over the kiosk.
-4. In Safari, open `https://<your-domain>/setup?key=<KIOSK_SECRET>`, then Share → **Add to Home Screen**, and name it "Walk-ins". Open it from the home-screen icon from now on. (Prompt 5.2 adds the manifest that makes it open full screen.)
-5. Settings → Accessibility → **Guided Access** → On, and set a passcode. Open the Walk-ins app, triple-click the top (or Home) button, and tap Start.
-6. Make one test booking end to end, then delete it in Setmore.
+1. Go to **neon.tech** and sign up (signing in with GitHub is fine).
+2. **Create project**: name it after the business (for your own install, `booking-app`), keep the default Postgres version, and pick the region closest to the business (for Alberta, a US West region). Click **Create**.
+3. On the project dashboard, click **Connect**. Copy the connection string (it starts with `postgresql://` and ends with `sslmode=require`). This is the **production** database.
+4. In the left menu, open **Branches** → **New branch**, name it `dev`, branch from `main`, and create it. Click **Connect** on the `dev` branch and copy its connection string. This is your **dev** database.
+5. In the project folder, create `.env.local` (it's already in `.gitignore`):
 
-**Runbook**
+   ```
+   DATABASE_URL=<the dev connection string>
+   ADMIN_PASSWORD=<a long passphrase>
+   SESSION_SECRET=<64 hex characters>
+   ```
+
+   Make the secret in PowerShell with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+### Vercel environment variables
+
+In Vercel: your project → **Settings** → **Environment Variables**. Add each variable, ticking the environments shown:
+
+| Name | Production | Preview and Development |
+| --- | --- | --- |
+| `DATABASE_URL` | main branch string | dev branch string |
+| `ADMIN_PASSWORD` | the owner's password | your own test password |
+| `SESSION_SECRET` | a new random value | a different random value |
+
+Then redeploy (Deployments → the latest → ⋯ → **Redeploy**). Delete the old v1 variables (`SETMORE_*`, `KIOSK_SECRET`, `MOCK_FAIL`).
+
+Migrations run automatically on every deploy (`vercel-build`), each against the database of its own environment.
+
+### Runbook
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Every booking shows the error screen | Setmore is down, or the token expired or was revoked | Check `/api/health` and the Vercel logs. For a token problem, get a new refresh token, update the env var and redeploy. Meanwhile she takes walk-ins by hand. |
-| iPad shows "This page only works on the shop's kiosk" | Cookie lost, or `KIOSK_SECRET` changed | Exit Guided Access and close and reopen the Walk-ins app: it re-registers on launch. If `KIOSK_SECRET` changed, delete the icon and add it again from the new setup link. Restart Guided Access. |
-| Times offered during her break | The break isn't blocked in Setmore, or the API doesn't return blocked time | Block it in Setmore. If the API ignores blocks, add it to `breaks` in config. |
-| Times off by an hour or more | A time zone bug | Check that every date goes through `lib/time.ts` in `America/Edmonton`, and rerun test 12 |
-| Blank or frozen screen | Wi-Fi dropped or Safari crashed | Exit Guided Access, close the app, reopen it, restart Guided Access |
-| Duplicate bookings | Double tap, or a retried create | Check the logs, then the duplicate rule in section 9 |
-| She changes her hours or services | — | Update `config/shop.ts`, run the tests, deploy |
+| Every page shows "Something went wrong" | Database down or `DATABASE_URL` wrong | Check `/api/health`, the Vercel logs and Neon's status page |
+| Deploy fails at "drizzle-kit migrate" | A migration doesn't apply to that database | Read the build log; fix the migration locally against the dev branch, push again |
+| Times are off by an hour or more | Wrong time zone in Settings, or a time made outside `lib/time.ts` | Check Settings; rerun the daylight-saving tests |
+| A time is offered during a break | The break isn't a gap in weekly hours or time off | Split the day's hours, or add time off |
+| Owner can't log in | Wrong password, or locked out after 5 tries | Wait 15 minutes; if forgotten, set a new `ADMIN_PASSWORD` in Vercel and redeploy |
+| Customer lost their manage link | No email in v2 | The owner cancels it from Bookings |
+| Two bookings at the same time | Should be impossible: the constraint blocks it | Check the two rows' `staff_id` and `status`, and that the constraint exists in that database |
 
-**Monthly maintenance** (this is part of what the monthly fee covers)
+**Monthly maintenance**
 
-- [ ] Read the Vercel logs and the uptime alerts for errors.
+- [ ] Read the Vercel logs and uptime alerts for errors.
+- [ ] Check Neon usage against the free-tier limits.
 - [ ] Run `npm audit`, update minor package versions, run the tests and deploy.
-- [ ] Look for Setmore emails about API changes.
-- [ ] Ask her how it's going, and log any requests in the Part 6 backlog.
 
 ## Appendix
 
 ### A. Master context prompt
 
-Paste this at the start of every AI coding session, before the Part prompt:
+This is the content of `CLAUDE.md`:
 
 ```
-You are helping me build "Walk-in Kiosk", a minimalist iPad web app for a one-barber shop that lets walk-ins book today's open times straight into the shop's Setmore calendar. The full spec is in docs/SPEC.md. Read it before doing anything and treat it as the source of truth.
+You are helping me build "Booking App" (working name), a minimalist web app that any small business can run to take bookings. The owner sets up staff, services and weekly hours in a password-protected admin, and customers book open times from a public booking page on their phone. One business per install. The full spec is in docs/SPEC.md. Read it before doing anything and treat it as the source of truth.
 
 Rules for every session:
 - Build only the Part and prompt I name. Don't start the next one.
-- Stack: Next.js App Router + TypeScript, Tailwind CSS v4, Luxon, Zod, Vitest, react-qr-code. Don't add packages, a database or new screens without my OK. If the spec looks wrong or is missing something, stop and tell me.
-- All times are America/Edmonton, through lib/time.ts. The browser never calls Setmore directly.
+- Stack: Next.js App Router + TypeScript, Tailwind CSS v4, Luxon, Zod, Vitest, react-qr-code, Drizzle ORM with Neon Postgres. Don't add packages, tables, columns or new screens without my OK. If the spec looks wrong or is missing something, stop and tell me.
+- Times are stored as UTC timestamptz. All date maths and labels use the business time zone from settings, through lib/time.ts. The browser never talks to the database.
+- The database constraint is what prevents double booking; app checks are for friendly messages.
+- Every admin page and every admin server action calls requireAdmin() first.
 - Minimalism: fewest screens, fewest fields, small readable components, no clever abstractions. Use only the design tokens in section 4 and the copy in section 3.
 - Never log names or phone numbers. Never commit secrets.
 - After each change: run npm test and npm run build and fix any errors. Then summarize what changed and what I should test by hand.
 ```
 
-### B. Setmore API access email
-
-```
-Subject: API access request — walk-in booking kiosk for a barbershop
-
-Hi Setmore API team,
-
-I'm a software development student building a walk-in check-in kiosk for Jaribu Barbershop Ltd in Calgary, which uses Setmore for all its bookings.
-
-Use case: an iPad in the shop shows walk-in customers today's open times (read from Setmore) and books the chosen time as a normal Setmore appointment. Setmore stays the single source of truth; we don't store appointments ourselves.
-
-Endpoints we expect to need: staff, services, appointments for a date range, customer creation and appointment creation (and available slots, if that exists).
-
-Accounts:
-- Test account: [your name], [your Setmore login email]
-- Production account (Pro): Jaribu Barbershop Ltd, [her Setmore login email]. The owner, [her name], has approved this and is cc'd.
-
-Questions:
-1. Does the test account also need a Pro plan for API access?
-2. Is there an available-slots endpoint, and does blocked time or a break show up in the appointments data?
-3. What are the rate limits?
-
-Thanks,
-[Your name]
-[Phone] · [GitHub or portfolio link]
-```
-
-### C. Glossary
+### B. Glossary
 
 | Term | Meaning here |
 | --- | --- |
-| Adapter | The one file set (`lib/setmore/`) that talks to Setmore. Swapping mock for live changes nothing else. |
-| Busy time | Any period she can't take a walk-in: a Setmore appointment or a blocked break. |
-| Slot | A start time the engine says fits: no clash, buffer respected, ends before closing. |
-| Refresh token / access token | The long-lived secret from Setmore, and the short-lived token the server trades it for on each use. |
-| Mock mode | `SETMORE_MODE=mock`: fake in-memory Setmore for building and testing without API access. |
-| Fixture | A saved, scrubbed copy of a real Setmore response, used for types and tests. |
-| Guided Access | The iPad feature that locks it to one app until a passcode is entered. |
-| Vercel preview | The temporary HTTPS URL Vercel creates for every pushed branch. |
-
-### Sources
-
-- [Jaribu Barbershop Setmore booking page](https://jaribubarbershopltd.setmore.com/): services, prices, lengths, hours
-- [Setmore: Request access to the Setmore API](https://support.setmore.com/en/articles/579360-request-access-to-the-setmore-api): Pro requirement, request process, OAuth 2.0, no sandbox
-- [Pipedream Setmore integration code](https://pipedream.com/apps/setmoreappointments/integrations/piped): base URL used by a community integration
-- [setmore-sdk (community)](https://socket.dev/npm/package/setmore-sdk): appointment field names
-- [Vercel pricing comparison, 2026](https://modelence.com/compare/vercel-pricing) and [Vercel terms excerpt](https://conductatlas.com/platform/vercel/vercel-terms-of-service/provision/CA-P-048642/hobby-plan-personal-non-commercial-use-only/): Hobby is non-commercial, Pro is $20 per seat per month
-- [Vercel community: Hobby for a SaaS prototype](https://community.vercel.com/t/is-hobby-plan-suitable-for-a-saas-prototype/7205)
+| Install | One deployed copy of the app (one Vercel project + one Neon database) for one business |
+| Window | A stretch of working hours for one staff member on one date |
+| Busy range | Time a staff member can't take a booking: a booking (including its clean-up time) or time off |
+| Slot | A start time the engine says fits for at least one staff member |
+| Buffer / clean-up time | Minutes blocked after a service, not shown to customers |
+| Minimum notice | How soon from now the earliest bookable time is |
+| Manage token | The random part of `/b/<token>`: the customer's private link to their booking |
+| Exclusion constraint | A Postgres rule that rejects two overlapping, non-cancelled bookings for the same staff member |
+| Migration | A versioned SQL file in `drizzle/` that changes the database schema |
+| Neon branch | A copy of the database for development, separate from production |
