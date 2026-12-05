@@ -1,12 +1,16 @@
 import { parseEnv } from "@neon/env";
 import { attachDatabasePool } from "@vercel/functions";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import neonConfig from "@/neon";
+import * as schema from "./schema";
 
 // One pooled Postgres connection pool per server instance (node-postgres, as Neon
-// recommends on Vercel Fluid compute). Created on first use, so `next build` doesn't
-// need DATABASE_URL. Server only: never import this from a client component.
+// recommends on Vercel Fluid compute), and one Drizzle client on top of it. Both are
+// created on first use, so `next build` doesn't need DATABASE_URL.
+// Server only: never import this from a client component.
 let pool: Pool | undefined;
+let db: NodePgDatabase<typeof schema> | undefined;
 
 export function getPool(): Pool {
   if (!pool) {
@@ -16,6 +20,11 @@ export function getPool(): Pool {
     attachDatabasePool(pool);
   }
   return pool;
+}
+
+export function getDb(): NodePgDatabase<typeof schema> {
+  db ??= drizzle({ client: getPool(), schema });
+  return db;
 }
 
 type Query = (sql: string) => Promise<unknown>;

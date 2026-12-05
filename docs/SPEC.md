@@ -545,7 +545,7 @@ All tables live in `lib/db/schema.ts` (Drizzle). Ids are UUIDs (`defaultRandom()
 | `created_at` | timestamptz | default now |
 | `cancelled_at` | timestamptz, null | |
 
-Indexes: `(start_at)`, `(customer_phone)`.
+Indexes: `(start_at)`, `(customer_phone)`. Checks: `status` and `source` only allow the values above (and `weekly_hours.weekday` only 1–7), so a typo can't slip past the exclusion constraint's `status <> 'cancelled'`.
 
 **The double-booking guarantee** (a custom SQL migration, since Drizzle can't express it):
 
@@ -559,7 +559,7 @@ ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
   ) WHERE (status <> 'cancelled');
 ```
 
-An insert that overlaps another non-cancelled booking for the same staff member fails with Postgres error code `23P01` (`exclusion_violation`). `lib/booking.ts` catches that code and treats it as "slot taken". (With Drizzle the Postgres error may be wrapped: check `error.code`, then `error.cause?.code`. **VERIFY** in Part 3.) Neon supports `btree_gist` (**VERIFY** in Part 1).
+An insert that overlaps another non-cancelled booking for the same staff member fails with Postgres error code `23P01` (`exclusion_violation`). `lib/booking.ts` catches that code and treats it as "slot taken". (With Drizzle the Postgres error may be wrapped: check `error.code`, then `error.cause?.code`. **VERIFY** in Part 3.) Checked in Part 1: Neon has `btree_gist` (1.8), and a raw overlapping insert fails with `23P01`.
 
 **Demo data** (`lib/demo-data.ts`, loaded from Settings on an empty install)
 
@@ -806,7 +806,7 @@ Each forward move calls `history.pushState`, and a `popstate` listener goes back
 
 **`lib/time.ts`** takes the zone as an argument (`nowIn(zone)`, `atTime(date, "HH:mm", zone)`, `parseIn(iso, zone)`, `timeLabel`, `dayLabels`). Nothing outside it creates zoned `DateTime`s.
 
-**npm scripts:** `dev`, `build`, `start`, `lint`, `test`, plus `db:generate` (`drizzle-kit generate`), `db:migrate` (`drizzle-kit migrate`) and `vercel-build` (`drizzle-kit migrate && next build`), so every Vercel deploy applies new migrations to its own database first. `drizzle.config.ts` loads `.env.local` with `process.loadEnvFile` when the file exists and uses `DATABASE_URL_UNPOOLED`, since migrations must not go through the pooler. (**VERIFY** that Vercel runs `vercel-build` instead of `build`.)
+**npm scripts:** `dev`, `build`, `start`, `lint`, `test`, plus `db:generate` (`drizzle-kit generate`), `db:migrate` (`drizzle-kit migrate`) and `vercel-build` (`drizzle-kit migrate && next build`), so every Vercel deploy applies new migrations to its own database first. `drizzle.config.ts` loads `.env.local` with `process.loadEnvFile` when the file exists and uses `DATABASE_URL_UNPOOLED`, since migrations must not go through the pooler. Checked Dec 5, 2026: Vercel's docs say a Next.js project runs the `build` script, not `vercel-build`, so the Vercel project's **Build Command** is set to `npm run vercel-build` (section 14). `build` stays plain `next build`, so a local build never touches the database.
 
 ## 12. Security and privacy
 
@@ -880,7 +880,7 @@ Run npm run db:migrate against the database in .env.local and show me the result
 - [ ] `npm test` and `npm run build` pass.
 - [ ] In the Neon console (Tables, on the branch in .env.local), every table from section 7 exists, `settings` has one row, and the constraint `appointments_no_overlap` is listed on `appointments`.
 - [ ] `http://localhost:3000/api/health` shows `{"ok":true,"db":"ok"}`.
-- [ ] Vercel env vars are set (section 14), a push deploys, and the live `/api/health` is OK.
+- [ ] Vercel env vars and the Build Command override are set (section 14), a push deploys, the build log shows "migrations applied successfully", and the live `/api/health` is OK.
 
 ### Part 2: Slot engine v2
 
@@ -1101,7 +1101,7 @@ In Vercel: your project → **Settings** → **Environment Variables**. Add each
 
 Then redeploy (Deployments → the latest → ⋯ → **Redeploy**). Delete the old v1 variables (`SETMORE_*`, `KIOSK_SECRET`, `MOCK_FAIL`).
 
-Migrations run automatically on every deploy (`vercel-build`), each against the database of its own environment.
+**Build Command (once per Vercel project):** Settings → **Build and Deployment** → **Framework Settings** → turn on **Override** next to Build Command, enter `npm run vercel-build`, and **Save**. From then on every deploy applies new migrations to the database of its own environment before building. If migrations fail, the deploy fails and the previous version stays live.
 
 ### Runbook
 
