@@ -559,7 +559,7 @@ ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
   ) WHERE (status <> 'cancelled');
 ```
 
-An insert that overlaps another non-cancelled booking for the same staff member fails with Postgres error code `23P01` (`exclusion_violation`). `lib/booking.ts` catches that code and treats it as "slot taken". (With Drizzle the Postgres error may be wrapped: check `error.code`, then `error.cause?.code`. **VERIFY** in Part 3.) Checked in Part 1: Neon has `btree_gist` (1.8), and a raw overlapping insert fails with `23P01`.
+An insert that overlaps another non-cancelled booking for the same staff member fails with Postgres error code `23P01` (`exclusion_violation`). `lib/booking.ts` catches that code and treats it as "slot taken". Checked in Part 1: Neon has `btree_gist` (1.8), and a raw overlapping insert fails with `23P01`. Checked in Part 3: through Drizzle the error is a `DrizzleQueryError` with no `code` of its own; `error.cause` is the driver's `DatabaseError` with `code: "23P01"` and `constraint: "appointments_no_overlap"`. **The `DrizzleQueryError` message contains the query parameters (customer name and phone), so never log `error.message`**; `serverError()` in `lib/api.ts` logs only the class and the Postgres code.
 
 **Demo data** (`lib/demo-data.ts`, loaded from Settings on an empty install)
 
@@ -679,8 +679,8 @@ Every response sends `Cache-Control: no-store`. No login needed.
 3. `settings.booking_open` must be true, else `423 BOOKING_CLOSED`.
 4. Duplicate check: a `booked` appointment with this phone, service and start already exists → return it as a `201` success (this makes a double tap harmless).
 5. Phone limit: 3 or more upcoming `booked` appointments for this phone → `409 PHONE_LIMIT`.
-6. Load that day for the candidate staff and check `fits()`. If no candidate fits → `409 SLOT_TAKEN` with fresh `days`.
-7. Pick the staff member (`pickStaff` for "Anyone"), insert with a new token. On error `23P01`: for "Anyone", try the next free staff member once; otherwise `409 SLOT_TAKEN` with fresh `days`.
+6. Load that day for the candidate staff and run the engine. The start must be one of that day's offered times (so `fits()` holds and it's on the grid or a right-after time) and inside the booking window. If not → `409 SLOT_TAKEN` with fresh `days`.
+7. Pick the staff member (`pickStaff` for "Anyone"), insert with a new token. On error `23P01`: first repeat the duplicate check (a double tap racing itself counts as success); then, for "Anyone", try the next free staff member once; otherwise `409 SLOT_TAKEN` with fresh `days`.
 8. Return the success body.
 
 **Errors:** every error is `{ "error": "<CODE>", "message": "<for logs, never shown to customers>" }`.

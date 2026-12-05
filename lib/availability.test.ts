@@ -3,6 +3,7 @@ import {
   bookingWindow,
   buildDays,
   datesBetween,
+  toDayDTOs,
   windowsFor,
   type AvailabilityData,
 } from "@/lib/availability";
@@ -172,5 +173,18 @@ describe("buildDays", () => {
   it("returns days with no slots when nobody offers the service", () => {
     const days = buildDays(data({ staff: [], hours: [] }), options);
     expect(days.map((d) => d.slots)).toEqual([[], [], []]);
+  });
+
+  it("toDayDTOs keeps only days with times, with labels and ISO starts", () => {
+    const now = atTime("2026-12-08", "08:00", EDMONTON);
+    const dtos = toDayDTOs(buildDays(data(), options), EDMONTON, now);
+    expect(dtos.map((d) => d.date)).toEqual(["2026-12-08", "2026-12-09"]); // Thursday has none
+    expect(dtos[0]).toMatchObject({
+      label: "Today",
+      dateLabel: "Dec 8",
+      longLabel: "Tuesday, December 8",
+    });
+    expect(dtos[1].label).toBe("Tomorrow");
+    expect(dtos[0].slots[0]).toEqual({ start: "2026-12-08T10:00:00-06:00", label: "10:00 AM" });
   });
 });

@@ -10,7 +10,7 @@ import {
   weeklyHours,
 } from "@/lib/db/schema";
 import { findSlots, type Range, type Slot, type StaffDay } from "@/lib/slots/engine";
-import { atTime, dateOf, fromDbTime } from "@/lib/time";
+import { atTime, dateOf, dayLabels, fromDbTime, timeLabel, toIsoTime } from "@/lib/time";
 
 // Turns the database's staff, hours, time off and bookings into StaffDays for the
 // slot engine (spec section 8). The pure parts are exported and unit-tested; only
@@ -233,4 +233,24 @@ export async function getAvailability(o: {
     stepMin: o.stepMin,
   });
   return { service: data.service, staff: data.staff, days };
+}
+
+// What GET /api/availability (and a SLOT_TAKEN answer) sends the booking page:
+// only days with open times, with their labels (spec section 9.1).
+export type DayDTO = {
+  date: string;
+  label: string; // "Today", "Tomorrow", "Tue"
+  dateLabel: string; // "Dec 8"
+  longLabel: string; // "Tuesday, December 8"
+  slots: { start: string; label: string }[]; // "2026-12-08T14:15:00-06:00", "2:15 PM"
+};
+
+export function toDayDTOs(days: AvailabilityDay[], zone: string, now: DateTime): DayDTO[] {
+  return days
+    .filter((day) => day.slots.length > 0)
+    .map((day) => ({
+      date: day.date,
+      ...dayLabels(day.date, zone, now),
+      slots: day.slots.map((slot) => ({ start: toIsoTime(slot.start), label: timeLabel(slot.start) })),
+    }));
 }

@@ -37,3 +37,22 @@ export function toIsoTime(time: DateTime) {
 export function timeLabel(time: DateTime) {
   return time.toFormat("h:mm a", { locale });
 }
+
+// "Tuesday, December 8"
+export function longDateLabel(time: DateTime) {
+  return time.toFormat("cccc, LLLL d", { locale });
+}
+
+// Labels for one day chip (spec section 3.1): "Today" / "Tomorrow" / "Tue", "Dec 8",
+// and the long form for the Done screen.
+export function dayLabels(date: string, zone: string, now: DateTime) {
+  const day = atTime(date, "12:00", zone);
+  const today = now.setZone(zone);
+  const label =
+    date === dateOf(today)
+      ? "Today"
+      : date === dateOf(today.plus({ days: 1 }))
+        ? "Tomorrow"
+        : day.toFormat("ccc", { locale });
+  return { label, dateLabel: day.toFormat("LLL d", { locale }), longLabel: longDateLabel(day) };
+}
