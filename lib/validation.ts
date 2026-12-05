@@ -144,7 +144,6 @@ export const staffSchema = z
     }
   });
 
-export type StaffInput = z.input<typeof staffSchema>;
 
 export const STAFF_ERRORS = {
   name: "Enter a name of up to 40 characters.",

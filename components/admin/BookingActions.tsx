@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { cancelAppointment, markArrived } from "@/app/admin/(app)/bookings/actions";
 
 const small =
-  "inline-flex h-12 items-center justify-center rounded-tile border border-line px-4 text-body disabled:text-muted focus-visible:outline-2 focus-visible:outline-ink";
+  "inline-flex h-12 items-center justify-center rounded-tile border border-line px-4 text-body disabled:text-muted focus-visible:outline-2 focus-visible:outline-ink active:scale-[0.98] motion-reduce:active:scale-100";
 
 // "Arrived" and "Cancel" on a booked row, with the inline cancel confirm (spec 3.2).
 export function BookingActions({ id, firstName }: { id: string; firstName: string }) {
@@ -31,6 +31,7 @@ export function BookingActions({ id, firstName }: { id: string; firstName: strin
           type="button"
           className={`${small} border-transparent`}
           disabled={pending}
+          autoFocus
           onClick={() => setConfirming(false)}
         >
           Keep it

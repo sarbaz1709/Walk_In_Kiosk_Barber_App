@@ -19,7 +19,7 @@ type Values = {
 };
 
 const inputClass =
-  "h-14 rounded-field border border-line bg-surface px-4 text-body focus:outline-2 focus:outline-offset-2 focus:outline-ink";
+  "h-14 rounded-field border border-muted bg-surface px-4 text-body focus:outline-2 focus:outline-offset-2 focus:outline-ink";
 
 // "+ Add time off" (spec 3.2). While filling it in, it says how many bookings fall inside,
 // so the owner can cancel them by hand (they are not cancelled automatically).
@@ -108,6 +108,9 @@ export function TimeOffForm({
             <input
               type="date"
               aria-label={`${end === "from" ? "From" : "To"} date`}
+              aria-describedby={
+                (errors[`${end}Date`] ?? errors[`${end}Time`]) ? `time-off-${end}-error` : undefined
+              }
               className={inputClass}
               value={values[`${end}Date`]}
               onChange={(e) => set(`${end}Date`, e.target.value)}
@@ -116,13 +119,18 @@ export function TimeOffForm({
               type="time"
               step={300}
               aria-label={`${end === "from" ? "From" : "To"} time`}
+              aria-describedby={
+                (errors[`${end}Date`] ?? errors[`${end}Time`]) ? `time-off-${end}-error` : undefined
+              }
               className={inputClass}
               value={values[`${end}Time`]}
               onChange={(e) => set(`${end}Time`, e.target.value)}
             />
           </div>
           {(errors[`${end}Date`] ?? errors[`${end}Time`]) && (
-            <p className="text-small text-danger">{errors[`${end}Date`] ?? errors[`${end}Time`]}</p>
+            <p id={`time-off-${end}-error`} className="text-small text-danger">
+              {errors[`${end}Date`] ?? errors[`${end}Time`]}
+            </p>
           )}
         </fieldset>
       ))}

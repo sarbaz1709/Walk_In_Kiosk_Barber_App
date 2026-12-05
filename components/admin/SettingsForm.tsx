@@ -80,7 +80,7 @@ export function SettingsForm({ initial, zones }: { initial: SettingsValues; zone
               setTimezone(event.target.value);
               edited();
             }}
-            className={`${selectClass} ${errors.timezone ? "border-danger" : "border-line"}`}
+            className={`${selectClass} ${errors.timezone ? "border-danger" : "border-muted"}`}
           >
             {zoneList.map((zone) => (
               <option key={zone} value={zone}>
@@ -148,7 +148,7 @@ export function SettingsForm({ initial, zones }: { initial: SettingsValues; zone
               setStep(event.target.value);
               edited();
             }}
-            className={`${selectClass} ${errors.stepMin ? "border-danger" : "border-line"}`}
+            className={`${selectClass} ${errors.stepMin ? "border-danger" : "border-muted"}`}
           >
             {STEPS.map((minutes) => (
               <option key={minutes} value={minutes}>

@@ -404,9 +404,9 @@ Black on white, one typeface, generous touch targets and almost no decoration. B
 | --- | --- | --- |
 | `bg` | #FFFFFF | Page background |
 | `surface` | #F5F5F4 | Option tiles, input fields, loading placeholders |
-| `line` | #E7E5E4 | Borders, dividers |
+| `line` | #E7E5E4 | Borders of tiles and outlined buttons, dividers |
 | `ink` | #0C0A09 | Text, primary button fill, selected tile, focus ring |
-| `muted` | #57534E | Secondary text (prices, hints, cancelled bookings) |
+| `muted` | #57534E | Secondary text (prices, hints, cancelled bookings), and the border of every input and select |
 | `danger` | #B91C1C | Field errors and the "Delete" buttons only |
 
 **Type:** Inter, loaded with `next/font`, falling back to `system-ui`.
@@ -420,6 +420,8 @@ Black on white, one typeface, generous touch targets and almost no decoration. B
 | Small | 16 / 24 | 400 | Hints, business name, contact line (the minimum size) |
 
 Inputs are never below 16 px, so iOS doesn't zoom in when they get focus.
+
+**Contrast (checked in Part 5.1):** every text colour passes WCAG AA (muted on white 7.6:1, muted on surface 7.0:1, danger 6.5:1). A `line` border is only 1.3:1 against the page, which is fine for tiles and buttons (their text identifies them) but not for an empty input, which needs 3:1 to be seen. So inputs and selects use a `muted` border (7.6:1).
 
 **Spacing and shape:** 8 px grid (8, 16, 24, 32, 48). Page padding 20 px on phones, 32 px from 640 px wide. 12 px between tiles. Buttons and tiles use 16 px corners, inputs 12 px. Public pages are at most 560 px wide, centered; admin pages at most 960 px.
 

@@ -69,7 +69,7 @@ export function ManageBooking({ shell, token, title, when, firstName, canCancel 
           <Button onClick={cancel} disabled={pending}>
             Yes, cancel
           </Button>
-          <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
+          <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending} autoFocus>
             Keep it
           </Button>
         </div>

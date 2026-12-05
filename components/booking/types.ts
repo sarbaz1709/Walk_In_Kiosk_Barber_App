@@ -5,7 +5,6 @@ import type { BookingSummary } from "@/lib/booking";
 import type { Catalog } from "@/lib/catalog";
 
 export type { BookingSummary, Catalog, DayDTO };
-export type ServiceDTO = Catalog["services"][number];
 export type StaffDTO = Catalog["staff"][number];
 export type SlotDTO = DayDTO["slots"][number];
 export type StaffChoice = string | "any";

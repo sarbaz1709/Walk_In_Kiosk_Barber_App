@@ -16,7 +16,7 @@ type Staff = { id: string; name: string };
 type Slot = { start: string; label: string };
 
 const selectClass =
-  "h-14 w-full rounded-field border border-line bg-surface px-4 text-body disabled:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-ink";
+  "h-14 w-full rounded-field border border-muted bg-surface px-4 text-body disabled:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-ink";
 
 // Spec 3.2 "New booking": service, staff (or Anyone), day, time (from the same
 // availability as the booking page, with no minimum notice), name and phone.

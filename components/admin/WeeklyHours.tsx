@@ -4,7 +4,7 @@ export type Range = { weekday: number; startTime: string; endTime: string };
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const timeClass =
-  "h-12 w-[7.5rem] rounded-field border border-line bg-surface px-3 text-body focus:outline-2 focus:outline-offset-2 focus:outline-ink";
+  "h-14 w-[7.5rem] rounded-field border border-muted bg-surface px-3 text-body focus:outline-2 focus:outline-offset-2 focus:outline-ink";
 
 // "HH:mm" plus minutes, capped at 23:55.
 function later(time: string, minutes: number) {
@@ -62,6 +62,8 @@ export function WeeklyHours({
                     value={range.startTime}
                     onChange={(event) => update(range.index, { startTime: event.target.value })}
                     aria-label={`${dayName} from`}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `hours-${weekday}-error` : undefined}
                     className={timeClass}
                   />
                   <span aria-hidden="true">–</span>
@@ -71,13 +73,15 @@ export function WeeklyHours({
                     value={range.endTime}
                     onChange={(event) => update(range.index, { endTime: event.target.value })}
                     aria-label={`${dayName} to`}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `hours-${weekday}-error` : undefined}
                     className={timeClass}
                   />
                   <button
                     type="button"
                     onClick={() => onChange(hours.filter((_, j) => j !== range.index))}
                     aria-label={`Remove ${range.startTime}–${range.endTime} on ${dayName}`}
-                    className="inline-flex size-12 items-center justify-center rounded-tile text-ink focus-visible:outline-2 focus-visible:outline-ink"
+                    className="inline-flex size-12 items-center justify-center rounded-tile text-ink focus-visible:outline-2 focus-visible:outline-ink active:scale-[0.98] motion-reduce:active:scale-100"
                   >
                     <svg
                       aria-hidden="true"
@@ -94,11 +98,15 @@ export function WeeklyHours({
                   </button>
                 </div>
               ))}
-              {error && <p className="text-small text-danger">{error}</p>}
+              {error && (
+                <p id={`hours-${weekday}-error`} className="text-small text-danger">
+                  {error}
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => add(weekday)}
-                className="inline-flex h-12 items-center self-start rounded-tile text-body underline focus-visible:outline-2 focus-visible:outline-ink"
+                className="inline-flex h-12 items-center self-start rounded-tile text-body underline focus-visible:outline-2 focus-visible:outline-ink active:scale-[0.98] motion-reduce:active:scale-100"
               >
                 + Add hours
               </button>

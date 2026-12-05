@@ -1,7 +1,7 @@
 // The ↑ ↓ buttons on a list row (spec 3.2). Plain forms posting to server actions, so
 // they work before (and without) the page's JavaScript.
 const buttonClass =
-  "inline-flex size-12 items-center justify-center rounded-tile text-ink disabled:text-line focus-visible:outline-2 focus-visible:outline-ink";
+  "inline-flex size-12 items-center justify-center rounded-tile text-ink disabled:text-line focus-visible:outline-2 focus-visible:outline-ink active:scale-[0.98] motion-reduce:active:scale-100";
 
 function Arrow({ direction }: { direction: "up" | "down" }) {
   return (

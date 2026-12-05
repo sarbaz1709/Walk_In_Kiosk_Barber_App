@@ -129,4 +129,3 @@ export const appointments = pgTable(
 );
 
 export type Settings = typeof settings.$inferSelect;
-export type Appointment = typeof appointments.$inferSelect;

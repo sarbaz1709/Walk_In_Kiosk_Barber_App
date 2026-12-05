@@ -46,6 +46,7 @@ export function ConfirmDelete({
       <Button
         variant="ghost"
         disabled={pending}
+        autoFocus
         onClick={() => {
           setConfirming(false);
           setError(null);

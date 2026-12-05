@@ -50,6 +50,7 @@ function Days({ days, selectedDate, notice, onSelectDate, onPick }: Props & { da
     <>
       <div
         className="-mx-5 mb-6 flex gap-3 overflow-x-auto px-5 pb-1 sm:-mx-8 sm:px-8"
+        role="group"
         aria-label="Days with open times"
       >
         {days.map((candidate) => (
@@ -70,9 +71,18 @@ function Days({ days, selectedDate, notice, onSelectDate, onPick }: Props & { da
         </p>
       )}
 
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4" aria-label={day.longLabel}>
+      <div
+        className="grid grid-cols-3 gap-3 sm:grid-cols-4"
+        role="group"
+        aria-label={day.longLabel}
+      >
         {day.slots.map((slot) => (
-          <OptionTile key={slot.start} layout="cell" label={slot.label} onClick={() => onPick(slot, day)} />
+          <OptionTile
+            key={slot.start}
+            layout="cell"
+            label={slot.label}
+            onClick={() => onPick(slot, day)}
+          />
         ))}
       </div>
     </>

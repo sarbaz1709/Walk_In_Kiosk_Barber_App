@@ -53,7 +53,7 @@ async function TimeOff() {
               <form action={removeTimeOff.bind(null, row.id)}>
                 <button
                   type="submit"
-                  className="inline-flex h-12 items-center rounded-tile border border-line px-4 text-body focus-visible:outline-2 focus-visible:outline-ink"
+                  className="inline-flex h-12 items-center rounded-tile border border-line px-4 text-body focus-visible:outline-2 focus-visible:outline-ink active:scale-[0.98] motion-reduce:active:scale-100"
                 >
                   Remove
                 </button>
