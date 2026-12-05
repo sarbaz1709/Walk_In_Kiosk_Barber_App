@@ -11,16 +11,15 @@ const variants = {
   danger: "h-14 w-full rounded-tile border border-line bg-bg text-danger",
 };
 
-type ButtonProps = ComponentProps<"button"> & {
-  variant?: keyof typeof variants;
-};
+export type ButtonVariant = keyof typeof variants;
+
+// For links that look like buttons (e.g. "Add to calendar").
+export function buttonClass(variant: ButtonVariant = "primary") {
+  return `${base} ${variants[variant]}`;
+}
+
+type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant };
 
 export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
-  return (
-    <button
-      type="button"
-      className={`${base} ${variants[variant]} ${className}`}
-      {...props}
-    />
-  );
+  return <button type="button" className={`${buttonClass(variant)} ${className}`} {...props} />;
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { contactLine, durationLabel, firstName, phoneLabel, priceLabel } from "@/lib/format";
+import {
+  contactLine,
+  durationLabel,
+  firstName,
+  phoneLabel,
+  priceLabel,
+  typedPhone,
+} from "@/lib/format";
 
 describe("priceLabel", () => {
   it.each([
@@ -34,6 +41,25 @@ describe("phone and names", () => {
   it("formats stored and typed phone numbers", () => {
     expect(phoneLabel("+14035550123")).toBe("(403) 555-0123");
     expect(phoneLabel("4035550123")).toBe("(403) 555-0123");
+  });
+
+  it.each([
+    ["", ""],
+    ["4", "(4"],
+    ["403", "(403"],
+    ["4035", "(403) 5"],
+    ["403555", "(403) 555"],
+    ["4035550", "(403) 555-0"],
+    ["4035550123", "(403) 555-0123"],
+    ["(403) 555-01234567", "(403) 555-0123"],
+    ["403-555-0123", "(403) 555-0123"],
+    ["(403) ", "(403"], // backspace over ") " leaves the digits alone
+  ])("formats %j as typed → %j", (value, display) => {
+    expect(typedPhone(value).display).toBe(display);
+  });
+
+  it("keeps only the digits for the API", () => {
+    expect(typedPhone("(403) 555-0123").digits).toBe("4035550123");
   });
 
   it("builds the contact line", () => {

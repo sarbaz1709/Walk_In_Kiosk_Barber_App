@@ -2,17 +2,21 @@ type OptionTileProps = {
   label: string;
   detail?: string;
   selected?: boolean;
+  // "row": a full-width, left-aligned tile (services, staff), at least 72 px tall.
+  // "cell": a compact centered tile: a time (at least 52 px) or, with a detail line,
+  // a day chip (at least 64 x 72 px). Spec section 4.
+  layout?: "row" | "cell";
   onClick: () => void;
 };
 
-// A service, staff, day or time choice (spec section 4). With a detail line it's a
-// full-width, left-aligned tile (at least 72 px); without one, a compact centered
-// tile for the time grid (at least 52 px).
-export function OptionTile({ label, detail, selected, onClick }: OptionTileProps) {
+export function OptionTile({ label, detail, selected, layout = "row", onClick }: OptionTileProps) {
   const colors = selected ? "border-ink bg-ink text-bg" : "border-line bg-surface text-ink";
-  const shape = detail
-    ? "min-h-18 w-full items-start px-5 py-3 text-left"
-    : "min-h-13 items-center px-3 text-center";
+  const shape =
+    layout === "row"
+      ? "min-h-18 w-full items-start px-5 py-3 text-left"
+      : detail
+        ? "min-h-18 min-w-16 shrink-0 items-center px-3 text-center"
+        : "min-h-13 items-center px-3 text-center";
 
   return (
     <button

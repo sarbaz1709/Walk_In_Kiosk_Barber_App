@@ -31,6 +31,21 @@ export function phoneLabel(phone: string): string {
   return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
+// The phone field as the customer types (spec 3.1): keeps up to 10 digits and shows
+// them as "(403) 555-0123". Never ends in a ")", space or "-", so backspace works.
+export function typedPhone(value: string): { digits: string; display: string } {
+  const digits = value.replace(/\D/g, "").slice(0, 10);
+  const display =
+    digits.length === 0
+      ? ""
+      : digits.length <= 3
+        ? `(${digits}`
+        : digits.length <= 6
+          ? `(${digits.slice(0, 3)}) ${digits.slice(3)}`
+          : `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  return { digits, display };
+}
+
 // The contact line under every step (spec section 2).
 export function contactLine(phoneLabelText: string | null): string {
   return phoneLabelText ? `Questions? Call ${phoneLabelText}.` : "Please contact us.";
