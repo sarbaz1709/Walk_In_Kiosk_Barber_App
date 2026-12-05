@@ -1,6 +1,6 @@
-# Booking App — Build Spec & Iteration Plan
+# Booking App â€” Build Spec & Iteration Plan
 
-Dec 5, 2026 · @Sarbaz · v2
+Dec 5, 2026 Â· @Sarbaz Â· v2
 
 "Booking App" is a working name. Change it here, in `CLAUDE.md` and in `app/layout.tsx` whenever you pick a real one.
 
@@ -14,7 +14,7 @@ This is v2 of the spec. v1 was a today-only walk-in kiosk for one barbershop, ba
 4. Check each Part's **Done when** list yourself before moving on.
 5. If the agent wants to add a package, a table or a screen that isn't in this spec, say no, or update the spec first.
 
-Sections 1–12 describe **what** to build. Section 13 says **in what order**. Anything marked **VERIFY** is a fact to confirm against official docs before relying on it.
+Sections 1â€“12 describe **what** to build. Section 13 says **in what order**. Anything marked **VERIFY** is a fact to confirm against official docs before relying on it.
 
 | Part | What you build |
 | --- | --- |
@@ -33,7 +33,7 @@ A small business (a barbershop, a salon, a physio clinic, a tutor, a repair shop
 
 **In scope (v2)**
 
-- Public booking page: service → staff (or "Anyone") → day and time → name and phone → done
+- Public booking page: service â†’ staff (or "Anyone") â†’ day and time â†’ name and phone â†’ done
 - A manage link for each booking, where the customer can cancel, plus "Add to calendar"
 - Owner admin behind a password:
   - **Bookings:** a day view per staff member; mark a customer as arrived (check-in), cancel, add a booking for a phone-in customer
@@ -66,12 +66,12 @@ Two kinds of people use the app: **customers** on the public booking page (`/`) 
 
 **Customer: happy path**
 
-1. **Service** → tap a service, e.g. "Skin fade · 45 min · $45".
-2. **Staff** → tap "Anyone" or a person. Skipped automatically when only one person does that service.
-3. **Time** → a row of days that have open times, the first one selected, and a grid of that day's times. Tap a time.
-4. **Details** → a summary at the top, then name and phone number. Tap "Book 2:15 PM".
+1. **Service** â†’ tap a service, e.g. "Skin fade Â· 45 min Â· $45".
+2. **Staff** â†’ tap "Anyone" or a person. Skipped automatically when only one person does that service.
+3. **Time** â†’ a row of days that have open times, the first one selected, and a grid of that day's times. Tap a time.
+4. **Details** â†’ a summary at the top, then name and phone number. Tap "Book 2:15 PM".
 5. The server checks the time is still free, picks a staff member if "Anyone" was chosen, and saves the booking.
-6. **Done** → "You're booked, Carlos." with the details, "Add to calendar" and a link to manage the booking.
+6. **Done** â†’ "You're booked, Carlos." with the details, "Add to calendar" and a link to manage the booking.
 
 The browser's back button and the on-screen back arrow both go back one step.
 
@@ -124,42 +124,42 @@ Northside Studio
 
 Choose a service
 
-┌──────────────────────────────────┐
-│ Haircut                          │
-│ 30 min · $35                     │
-└──────────────────────────────────┘
-┌──────────────────────────────────┐
-│ Skin fade                        │
-│ 45 min · $45                     │
-└──────────────────────────────────┘
-┌──────────────────────────────────┐
-│ Consultation                     │
-│ 15 min                           │
-└──────────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Haircut                          â”‚
+â”‚ 30 min Â· $35                     â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Skin fade                        â”‚
+â”‚ 45 min Â· $45                     â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Consultation                     â”‚
+â”‚ 15 min                           â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 
 Questions? Call (403) 555-0123.
 ```
 
 - One full-width tile per active service that at least one active staff member offers, in the owner's order.
-- No price set → show only the length. Lengths: "45 min", "1 hr", "1 hr 30 min".
+- No price set â†’ show only the length. Lengths: "45 min", "1 hr", "1 hr 30 min".
 
 **Staff** ("Who would you like?")
 
 ```
-← Back
+â† Back
 
 Who would you like?
 
-┌──────────────────────────────────┐
-│ Anyone                           │
-│ First available                  │
-└──────────────────────────────────┘
-┌──────────────────────────────────┐
-│ Alex                             │
-└──────────────────────────────────┘
-┌──────────────────────────────────┐
-│ Sam                              │
-└──────────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Anyone                           â”‚
+â”‚ First available                  â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Alex                             â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Sam                              â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 - Only active staff who offer the chosen service, in the owner's order. "Anyone" is always first.
@@ -168,70 +168,70 @@ Who would you like?
 **Time** ("Pick a time")
 
 ```
-← Back
+â† Back
 
 Pick a time
 
-┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐ →
-│ Today │ │  Tue  │ │  Wed  │ │  Fri  │
-│ Dec 5 │ │ Dec 8 │ │ Dec 9 │ │ Dec 11│
-└───────┘ └───────┘ └───────┘ └───────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â” â†’
+â”‚ Today â”‚ â”‚  Tue  â”‚ â”‚  Wed  â”‚ â”‚  Fri  â”‚
+â”‚ Dec 5 â”‚ â”‚ Dec 8 â”‚ â”‚ Dec 9 â”‚ â”‚ Dec 11â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”˜
 
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│ 10:00 AM │ │ 10:15 AM │ │ 10:30 AM │
-└──────────┘ └──────────┘ └──────────┘
-┌──────────┐ ┌──────────┐ ┌──────────┐
-│ 11:45 AM │ │ 12:00 PM │ │ 12:15 PM │
-└──────────┘ └──────────┘ └──────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ 10:00 AM â”‚ â”‚ 10:15 AM â”‚ â”‚ 10:30 AM â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â” â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ 11:45 AM â”‚ â”‚ 12:00 PM â”‚ â”‚ 12:15 PM â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜ â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 - The day row scrolls sideways and shows only days with at least one open time. The first is selected (filled `ink`). Labels "Today", "Tomorrow", then the short weekday; the date underneath.
 - The time grid shows every open time for the selected day, outlined tiles, 3 columns (4 on wide screens).
-- Loading: six `surface` placeholder tiles and "Checking open times…".
+- Loading: six `surface` placeholder tiles and "Checking open timesâ€¦".
 - No days at all: "No open times in the next 30 days." plus the contact line.
 - After a `SLOT_TAKEN`: the note "That time was just taken. Please pick another." above the grid.
 
 **Details**
 
 ```
-← Back
+â† Back
 
 Skin fade with Alex
-Tue, Dec 8 · 2:15 PM
+Tue, Dec 8 Â· 2:15 PM
 
 Your name
-┌──────────────────────────────┐
-│ Carlos Mendes                │
-└──────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Carlos Mendes                â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 Phone number
-┌──────────────────────────────┐
-│ (403) 555-0123               │
-└──────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ (403) 555-0123               â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 So we can reach you about your booking.
 
-┌──────────────────────────────┐
-│          Book 2:15 PM        │
-└──────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚          Book 2:15 PM        â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 - With "Anyone": the summary reads "Skin fade with anyone available".
-- **Name:** 1–60 characters: letters (any language), spaces, hyphens, apostrophes, periods. `autoComplete="name"`.
+- **Name:** 1â€“60 characters: letters (any language), spaces, hyphens, apostrophes, periods. `autoComplete="name"`.
 - **Phone:** 10 digits, formatted as typed: (403) 555-0123. `inputMode="tel"`, `autoComplete="tel-national"`.
-- Book stays disabled until both fields are valid. While booking it reads "Booking…" and can't be tapped again.
+- Book stays disabled until both fields are valid. While booking it reads "Bookingâ€¦" and can't be tapped again.
 
 **Done**
 
 ```
-✓
+âœ“
 
 You're booked, Carlos.
 
 Skin fade with Alex
 Tuesday, December 8 at 2:15 PM
 
-┌──────────────────────────────┐
-│        Add to calendar       │
-└──────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚        Add to calendar       â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 Manage or cancel this booking
 
 Save this page or add it to your calendar
@@ -265,12 +265,12 @@ Skin fade with Alex
 Tuesday, December 8 at 2:15 PM
 Booked for Carlos
 
-┌──────────────────────────────┐
-│        Add to calendar       │
-└──────────────────────────────┘
-┌──────────────────────────────┐
-│        Cancel booking        │
-└──────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚        Add to calendar       â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚        Cancel booking        â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 - "Cancel booking" (secondary) asks inline: "Cancel this booking?" with "Yes, cancel" (primary) and "Keep it" (ghost).
@@ -280,7 +280,7 @@ Booked for Carlos
 
 ### 3.2 Owner admin (`/admin`)
 
-Works on a phone and a laptop. A top bar with the business name and the tabs **Bookings · Services · Staff · Time off · Settings**, and "Log out" on the right. On a phone the tabs scroll sideways.
+Works on a phone and a laptop. A top bar with the business name and the tabs **Bookings Â· Services Â· Staff Â· Time off Â· Settings**, and "Log out" on the right. On a phone the tabs scroll sideways.
 
 **Login (`/admin/login`)**
 
@@ -288,9 +288,9 @@ Works on a phone and a laptop. A top bar with the business name and the tabs **B
 Owner login
 
 Password
-┌──────────────────────────────┐
-│ ••••••••                     │
-└──────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢                     â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 [ Log in ]
 ```
 
@@ -299,24 +299,24 @@ Wrong password: "Wrong password." Too many tries: "Too many tries. Please wait 1
 **Bookings (`/admin`, the default tab)**
 
 ```
-‹  Today, Sat Dec 5  ›     [Today]        [+ New booking]
+â€¹  Today, Sat Dec 5  â€º     [Today]        [+ New booking]
 
 [All] [Alex] [Sam] [Jordan]
 
-10:00 AM – 10:30 AM · Haircut · Alex
-Carlos Mendes · (403) 555-0123          [Arrived] [Cancel]
+10:00 AM â€“ 10:30 AM Â· Haircut Â· Alex
+Carlos Mendes Â· (403) 555-0123          [Arrived] [Cancel]
 
-11:00 AM – 11:45 AM · Skin fade · Sam
-Priya S. · (587) 555-0199               ✓ Arrived
+11:00 AM â€“ 11:45 AM Â· Skin fade Â· Sam
+Priya S. Â· (587) 555-0199               âœ“ Arrived
 
-1:00 PM – 1:30 PM · Haircut · Alex      Cancelled
-Ana · (403) 555-0111
+1:00 PM â€“ 1:30 PM Â· Haircut Â· Alex      Cancelled
+Ana Â· (403) 555-0111
 ```
 
 - `?date=YYYY-MM-DD&staff=<id>` in the URL, so the page can be bookmarked and refreshed. Default: today, all staff.
 - Sorted by start time. Cancelled bookings stay in the list, in `muted`, with "Cancelled" in place of the buttons.
 - The phone number is a `tel:` link.
-- "Arrived" marks the customer as checked in and shows "✓ Arrived". "Cancel" asks "Cancel Carlos's booking?" with "Yes, cancel" / "Keep it".
+- "Arrived" marks the customer as checked in and shows "âœ“ Arrived". "Cancel" asks "Cancel Carlos's booking?" with "Yes, cancel" / "Keep it".
 - Empty day: "No bookings on this day."
 
 **New booking (`/admin/bookings/new`)**
@@ -325,16 +325,16 @@ One form: Service (select), Staff (select, includes "Anyone"), Day (date input),
 
 **Services (`/admin/services`)**
 
-A list in display order: name, "45 min · $45", "Hidden" when not active, and the staff who do it. Each row has ↑ ↓ to reorder and links to edit. "+ Add service" at the top.
+A list in display order: name, "45 min Â· $45", "Hidden" when not active, and the staff who do it. Each row has â†‘ â†“ to reorder and links to edit. "+ Add service" at the top.
 
 **Edit service (`/admin/services/[id]`, or `/new`)**
 
 | Field | Rules |
 | --- | --- |
-| Name | 1–60 characters |
-| Length (minutes) | 5–480, whole minutes |
-| Price ($) | Optional, 0–10,000, up to 2 decimals. Empty = not shown. |
-| Clean-up time after (minutes) | 0–120, default 0. Blocks time after each booking; not shown to customers. |
+| Name | 1â€“60 characters |
+| Length (minutes) | 5â€“480, whole minutes |
+| Price ($) | Optional, 0â€“10,000, up to 2 decimals. Empty = not shown. |
+| Clean-up time after (minutes) | 0â€“120, default 0. Blocks time after each booking; not shown to customers. |
 | Who does it | Checkboxes of all staff |
 | Show on booking page | Checkbox, default on |
 
@@ -342,12 +342,12 @@ Buttons: "Save" and, for an existing service, "Delete service" with "Delete Skin
 
 **Staff (`/admin/staff`)**
 
-A list in display order: name, "Hidden" when not active, the number of services. ↑ ↓ to reorder, link to edit, "+ Add staff member".
+A list in display order: name, "Hidden" when not active, the number of services. â†‘ â†“ to reorder, link to edit, "+ Add staff member".
 
 **Edit staff member (`/admin/staff/[id]`, or `/new`)**
 
-- Name (1–40 characters), "Takes bookings" checkbox (active), services checkboxes.
-- **Weekly hours:** one row per weekday, Monday first. Each day is "Closed" or one or more ranges, e.g. "10:00 – 13:00" and "14:00 – 18:00" (time inputs, 5-minute steps). "+ Add hours" adds a range; "×" removes one. Ranges on a day can't overlap and each must start before it ends.
+- Name (1â€“40 characters), "Takes bookings" checkbox (active), services checkboxes.
+- **Weekly hours:** one row per weekday, Monday first. Each day is "Closed" or one or more ranges, e.g. "10:00 â€“ 13:00" and "14:00 â€“ 18:00" (time inputs, 5-minute steps). "+ Add hours" adds a range; "Ã—" removes one. Ranges on a day can't overlap and each must start before it ends.
 - "Delete staff member" with "Delete Alex? This can't be undone." Blocked while they have upcoming bookings: "Alex has upcoming bookings. Cancel them first."
 
 **Time off (`/admin/time-off`)**
@@ -360,12 +360,12 @@ A list in display order: name, "Hidden" when not active, the number of services.
 
 | Field | Default | Rules |
 | --- | --- | --- |
-| Business name | "My Business" | 1–60 characters |
+| Business name | "My Business" | 1â€“60 characters |
 | Time zone | `America/Edmonton` | Select from `Intl.supportedValuesOf("timeZone")` |
 | Contact phone | empty | Optional, 10 digits |
 | Take online bookings | on | Off = the paused message on the booking page |
-| Minimum notice (minutes) | 60 | 0–10,080 |
-| Book up to (days ahead) | 30 | 1–365 |
+| Minimum notice (minutes) | 60 | 0â€“10,080 |
+| Book up to (days ahead) | 30 | 1â€“365 |
 | Time step (minutes) | 15 | 5, 10, 15, 20, 30 or 60 |
 
 - Under Time zone: "Changing this moves your weekly hours to the new zone. Existing bookings keep their times."
@@ -405,10 +405,10 @@ Inputs are never below 16 px, so iOS doesn't zoom in when they get focus.
 
 - Primary button: full width, 56 px tall.
 - Service and staff tiles: full width, at least 72 px tall.
-- Day chips: at least 64 × 72 px.
+- Day chips: at least 64 Ã— 72 px.
 - Time tiles: 3 columns (4 from 640 px), at least 52 px tall.
 - Inputs: 56 px tall.
-- Back arrow and admin icon buttons: 48 × 48 px hit area.
+- Back arrow and admin icon buttons: 48 Ã— 48 px hit area.
 
 **Components** (in `components/ui`, reused everywhere):
 
@@ -422,7 +422,7 @@ The admin uses plain HTML elements (`select`, checkbox, table) styled with the s
 
 **Motion:** a 150 ms opacity fade between booking steps and a 0.98 scale on press. Nothing else. Respect `prefers-reduced-motion`.
 
-**Icons:** back arrow, check mark, chevrons (‹ ›), up/down arrows and ×, drawn as inline SVG. No icon library.
+**Icons:** back arrow, check mark, chevrons (â€¹ â€º), up/down arrows and Ã—, drawn as inline SVG. No icon library.
 
 **Not in v2:** dark mode, a brand colour or logo (backlog), other languages.
 
@@ -453,14 +453,14 @@ The v1 kiosk rules (no text selection, no callouts, no pinch zoom) are removed: 
 One Next.js app on Vercel and one Neon Postgres database. The browser never talks to the database: the public page calls our API routes, and the admin uses server components and server actions.
 
 ```
-Customer's phone ──► /  (client page) ──► /api/catalog, /api/availability, /api/book ─┐
-                     /b/<token> (server page + server action) ───────────────────────┤
-Owner's browser ───► /admin/* (server pages + server actions, password cookie) ──────┤
-                                                                                      ▼
+Customer's phone â”€â”€â–º /  (client page) â”€â”€â–º /api/catalog, /api/availability, /api/book â”€â”
+                     /b/<token> (server page + server action) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
+Owner's browser â”€â”€â”€â–º /admin/* (server pages + server actions, password cookie) â”€â”€â”€â”€â”€â”€â”¤
+                                                                                      â–¼
                                                        lib/booking.ts, lib/availability.ts
                                                        lib/slots/engine.ts (pure)
-                                                                                      ▼
-                                                       lib/db (Drizzle) ──► Neon Postgres
+                                                                                      â–¼
+                                                       lib/db (Drizzle) â”€â”€â–º Neon Postgres
 ```
 
 **Where state lives:** everything lasting (settings, staff, services, hours, time off, bookings) is in Postgres. Secrets are in environment variables. The public page only holds which step is showing and what was picked.
@@ -468,7 +468,7 @@ Owner's browser ───► /admin/* (server pages + server actions, password c
 **One booking, step by step**
 
 1. The page loads `GET /api/catalog`: business name, contact phone, booking on/off, services and staff.
-2. The customer picks a service and staff: `GET /api/availability?service=…&staff=…`. The server loads the booking window's hours, time off and bookings in one go, runs the slot engine per day and returns the days that have open times, each with its times.
+2. The customer picks a service and staff: `GET /api/availability?service=â€¦&staff=â€¦`. The server loads the booking window's hours, time off and bookings in one go, runs the slot engine per day and returns the days that have open times, each with its times.
 3. The customer enters details and taps Book: `POST /api/book`.
 4. The server validates the input, checks the limits, reloads that day and checks the time still fits, picks a staff member for "Anyone" and inserts the booking. The database's exclusion constraint rejects the insert if anything overlaps, even when two customers tap at the same moment.
 5. The server returns the booking summary and its manage token, and the page shows Done.
@@ -481,7 +481,9 @@ Owner's browser ───► /admin/* (server pages + server actions, password c
 | Runtime | Current Node.js LTS | Required by Next.js |
 | Styling | Tailwind CSS v4 | All design tokens in one file |
 | Database | Neon Postgres (free tier to start) | Hosted Postgres that connects to Vercel in a few clicks; branches give a separate dev database |
-| Database access | Drizzle ORM + `@neondatabase/serverless`, `drizzle-kit` for migrations | Small, typed queries; schema and migrations in plain TypeScript and SQL |
+| Database driver | `pg` (node-postgres) with `attachDatabasePool` from `@vercel/functions` | What Neon's agent skill recommends on Vercel (Fluid compute reuses the pool across requests); real transactions |
+| Database access | Drizzle ORM (`drizzle-orm/node-postgres`), `drizzle-kit` for migrations | Small, typed queries; schema and migrations in plain TypeScript and SQL |
+| Neon tooling | `neon.ts` (`@neon/config`) and `@neon/env` | Written by `neon init`; `parseEnv` validates `DATABASE_URL` |
 | Dates and time zones | Luxon | Every time handled in the business's time zone explicitly |
 | Validation | Zod | Checks API input, form input and settings |
 | Tests | Vitest | Unit tests for the slot engine and the other pure logic |
@@ -489,7 +491,7 @@ Owner's browser ───► /admin/* (server pages + server actions, password c
 | Hosting | Vercel | Deploys on every `git push`, stores secrets, shows logs |
 | Uptime check | UptimeRobot or Better Stack (free) | Pings `/api/health` |
 
-New packages in v2: `drizzle-orm`, `@neondatabase/serverless`, and `drizzle-kit` (dev). Nothing else without updating this table.
+New packages in v2: `pg`, `@vercel/functions`, `@neon/config`, `@neon/env`, `@types/pg` (dev) â€” installed during Neon setup â€” and, in Part 1.2, `drizzle-orm` and `drizzle-kit` (dev). Nothing else without updating this table.
 
 **Deliberately not used:** an auth library (one owner password is enough), a state-management library, a UI kit, an icon library, a date-picker library, an email or SMS provider (backlog).
 
@@ -516,11 +518,11 @@ All tables live in `lib/db/schema.ts` (Drizzle). Ids are UUIDs (`defaultRandom()
 
 **`services`**: `id`, `name` text, `duration_min` integer, `price_cents` integer null, `buffer_min` integer default 0, `active` boolean default true, `sort_order` integer, `created_at`.
 
-**`staff_services`**: `staff_id` → staff (on delete cascade), `service_id` → services (on delete cascade), primary key on both.
+**`staff_services`**: `staff_id` â†’ staff (on delete cascade), `service_id` â†’ services (on delete cascade), primary key on both.
 
-**`weekly_hours`**: `id`, `staff_id` → staff (cascade), `weekday` integer 1–7 (1 = Monday, as in Luxon), `start_time` text "HH:mm", `end_time` text "HH:mm". Check `start_time < end_time`. Several rows per day are allowed (split shifts).
+**`weekly_hours`**: `id`, `staff_id` â†’ staff (cascade), `weekday` integer 1â€“7 (1 = Monday, as in Luxon), `start_time` text "HH:mm", `end_time` text "HH:mm". Check `start_time < end_time`. Several rows per day are allowed (split shifts).
 
-**`time_off`**: `id`, `staff_id` → staff (cascade), **null = everyone**, `start_at` timestamptz, `end_at` timestamptz, `note` text null. Check `start_at < end_at`.
+**`time_off`**: `id`, `staff_id` â†’ staff (cascade), **null = everyone**, `start_at` timestamptz, `end_at` timestamptz, `note` text null. Check `start_at < end_at`.
 
 **`appointments`**
 
@@ -528,8 +530,8 @@ All tables live in `lib/db/schema.ts` (Drizzle). Ids are UUIDs (`defaultRandom()
 | --- | --- | --- |
 | `id` | uuid | |
 | `token` | text, unique | 32 random bytes, base64url. The manage link. |
-| `staff_id` | uuid → staff, null, on delete set null | |
-| `service_id` | uuid → services, null, on delete set null | |
+| `staff_id` | uuid â†’ staff, null, on delete set null | |
+| `service_id` | uuid â†’ services, null, on delete set null | |
 | `staff_name` | text | Copy at booking time |
 | `service_name` | text | Copy at booking time |
 | `price_cents` | integer, null | Copy at booking time |
@@ -562,7 +564,7 @@ An insert that overlaps another non-cancelled booking for the same staff member 
 **Demo data** (`lib/demo-data.ts`, loaded from Settings on an empty install)
 
 - Business name "Northside Studio", contact phone (403) 555-0100, time zone left as it is.
-- Staff: Alex (Mon–Fri 9:00–12:00 and 13:00–17:00), Sam (Tue–Sat 10:00–18:00), Jordan (Thu–Sun 11:00–19:00).
+- Staff: Alex (Monâ€“Fri 9:00â€“12:00 and 13:00â€“17:00), Sam (Tueâ€“Sat 10:00â€“18:00), Jordan (Thuâ€“Sun 11:00â€“19:00).
 - Services: Haircut 30 min $35 (all three), Skin fade 45 min $45 (Alex, Sam), Beard trim 15 min $20 (all three), Colour 90 min $120 with 15 min clean-up (Sam), Kids cut 20 min $25 (Alex, Jordan), Consultation 15 min, no price (Jordan).
 - No bookings, no time off.
 
@@ -605,7 +607,7 @@ export function pickStaff(staffIds: string[], bookingsToday: Record<string, numb
    - some window `w` has `start >= w.start` and `start + durationMin <= w.end` (the booking ends inside the window; the clean-up time may run past it)
    - the blocked range `[start, start + durationMin + bufferMin)` overlaps no `busy` range (half-open: touching ends don't overlap)
 2. **Candidates** for each staff member, for each window:
-   - every multiple of `stepMin` from midnight that falls inside the window (10:00, 10:15, …)
+   - every multiple of `stepMin` from midnight that falls inside the window (10:00, 10:15, â€¦)
    - the window's own start (catches windows like 10:10)
    - the end of every busy range, rounded up to the next 5 minutes (an appointment blocked until 11:52 makes 11:55 a candidate). These fill gaps the grid would miss.
 3. Keep the candidates that fit, merge all staff members' results by start time, and return them sorted, each with the ids of every staff member it fits (in `StaffDay` order).
@@ -619,27 +621,27 @@ export function pickStaff(staffIds: string[], bookingsToday: Record<string, numb
 
 **Do all time maths with Luxon in the business zone** (`plus`, `startOf`, `fromISO` with `zone`), never with raw milliseconds or `new Date()` strings.
 
-**Unit tests** (`lib/slots/engine.test.ts`): zone `America/Edmonton`, date Tue 2026-12-08, step 15, notice 60, buffer 0, one staff member "A" working 10:00–18:00, `now` = the day before, unless a row says otherwise.
+**Unit tests** (`lib/slots/engine.test.ts`): zone `America/Edmonton`, date Tue 2026-12-08, step 15, notice 60, buffer 0, one staff member "A" working 10:00â€“18:00, `now` = the day before, unless a row says otherwise.
 
 | # | Setup | Expected |
 | --- | --- | --- |
-| 1 | Empty day, 30 min | 10:00, 10:15, … 17:30 (31 slots) |
-| 2 | Busy 11:00–11:45, 30 min | …10:30 fits (ends 11:00), 10:45 and 11:00–11:30 excluded, next 11:45 |
-| 3 | Busy 11:00–11:45, 30 min, service buffer 10 | 10:15 fits (blocked to 10:55), 10:30 excluded (blocked to 11:10) |
-| 4 | Busy 11:00–11:52, 30 min | 11:55 is a slot (right-after time), then 12:00 |
+| 1 | Empty day, 30 min | 10:00, 10:15, â€¦ 17:30 (31 slots) |
+| 2 | Busy 11:00â€“11:45, 30 min | â€¦10:30 fits (ends 11:00), 10:45 and 11:00â€“11:30 excluded, next 11:45 |
+| 3 | Busy 11:00â€“11:45, 30 min, service buffer 10 | 10:15 fits (blocked to 10:55), 10:30 excluded (blocked to 11:10) |
+| 4 | Busy 11:00â€“11:52, 30 min | 11:55 is a slot (right-after time), then 12:00 |
 | 5 | `now` = 10:20 that day, 30 min | First slot 11:30 (11:20 is the earliest allowed start, 11:30 the first candidate after it) |
 | 6 | Empty day, 45 min | Last slot 17:15 (17:30 would end after 18:00) |
-| 7 | Windows 10:00–13:00 and 14:00–18:00, 30 min | 12:30 fits, 12:45 and 13:00–13:45 excluded, 14:00 fits |
-| 8 | Time off 15:00–16:00 as busy, 30 min | No slot from 14:35 to 15:59; 14:30 and 16:00 fit |
+| 7 | Windows 10:00â€“13:00 and 14:00â€“18:00, 30 min | 12:30 fits, 12:45 and 13:00â€“13:45 excluded, 14:00 fits |
+| 8 | Time off 15:00â€“16:00 as busy, 30 min | No slot from 14:35 to 15:59; 14:30 and 16:00 fit |
 | 9 | No windows (day off) | `[]` |
-| 10 | Staff A busy 10:00–12:00, staff B free all day (same hours), 30 min | 10:00 has `staffIds ["B"]`; 12:00 has `["A", "B"]` |
+| 10 | Staff A busy 10:00â€“12:00, staff B free all day (same hours), 30 min | 10:00 has `staffIds ["B"]`; 12:00 has `["A", "B"]` |
 | 11 | Window starts 10:10, 30 min | First slot 10:10, then 10:15 |
-| 12 | Daylight-saving day Sun 2027-03-14, empty, 30 min | Same local times as test 1 (10:00 … 17:30, 31 slots) |
+| 12 | Daylight-saving day Sun 2027-03-14, empty, 30 min | Same local times as test 1 (10:00 â€¦ 17:30, 31 slots) |
 | 13 | Daylight-saving day Sun 2027-11-07, empty, 30 min | Same local times as test 1 |
 | 14 | `pickStaff(["A","B"], { A: 3, B: 1 }, ["A","B"])` | "B" |
-| 15 | `pickStaff(["A","B"], { A: 1, B: 1 }, ["B","A"])` | "B" (tie → staff order) |
+| 15 | `pickStaff(["A","B"], { A: 1, B: 1 }, ["B","A"])` | "B" (tie â†’ staff order) |
 
-Also test `windowsFor` on 2027-03-14 with hours 01:00–04:00 (the skipped 2:00–3:00 hour): one window, and its length in minutes is 120.
+Also test `windowsFor` on 2027-03-14 with hours 01:00â€“04:00 (the skipped 2:00â€“3:00 hour): one window, and its length in minutes is 120.
 
 ## 9. API routes and server actions
 
@@ -649,9 +651,9 @@ Every response sends `Cache-Control: no-store`. No login needed.
 
 | Route | Purpose | Success response |
 | --- | --- | --- |
-| `GET /api/catalog` | Everything the first steps need | `{ "business": { "name": "Northside Studio", "contactPhoneLabel": "(403) 555-0100", "bookingOpen": true, "maxDaysAhead": 30 }, "services": [{ "id": "…", "name": "Skin fade", "durationLabel": "45 min", "priceLabel": "$45", "staffIds": ["…"] }], "staff": [{ "id": "…", "name": "Alex" }] }` |
+| `GET /api/catalog` | Everything the first steps need | `{ "business": { "name": "Northside Studio", "contactPhoneLabel": "(403) 555-0100", "bookingOpen": true, "maxDaysAhead": 30 }, "services": [{ "id": "â€¦", "name": "Skin fade", "durationLabel": "45 min", "priceLabel": "$45", "staffIds": ["â€¦"] }], "staff": [{ "id": "â€¦", "name": "Alex" }] }` |
 | `GET /api/availability?service=<id>&staff=<id or any>` | Open times for the whole booking window | `{ "days": [{ "date": "2026-12-08", "label": "Tue", "dateLabel": "Dec 8", "longLabel": "Tuesday, December 8", "slots": [{ "start": "2026-12-08T14:15:00-07:00", "label": "2:15 PM" }] }] }` (only days with slots; "Today"/"Tomorrow" as `label` where they apply) |
-| `POST /api/book` | Create a booking | `201 { "token": "…", "firstName": "Carlos", "serviceName": "Skin fade", "staffName": "Alex", "longDateLabel": "Tuesday, December 8", "timeLabel": "2:15 PM" }` |
+| `POST /api/book` | Create a booking | `201 { "token": "â€¦", "firstName": "Carlos", "serviceName": "Skin fade", "staffName": "Alex", "longDateLabel": "Tuesday, December 8", "timeLabel": "2:15 PM" }` |
 | `GET /api/health` | Uptime check | `{ "ok": true, "db": "ok" }`, or `503 { "ok": false, "db": "down" }` |
 
 `/api/catalog` lists only active services with at least one active staff member, and only active staff; `staffIds` per service lists only active staff. Prices and lengths are formatted on the server (`priceLabel` is `null` when there's no price).
@@ -670,12 +672,12 @@ Every response sends `Cache-Control: no-store`. No login needed.
 
 **What `/api/book` does, in order** (the core lives in `lib/booking.ts`, shared with the admin form)
 
-1. Rate limit: at most 5 attempts per IP per 10 minutes (in memory). Over → `429 RATE_LIMITED`.
+1. Rate limit: at most 5 attempts per IP per 10 minutes (in memory). Over â†’ `429 RATE_LIMITED`.
 2. Validate with Zod: the service exists and is active; `staff` is `"any"` or an active staff member who offers it; `start` is ISO with an offset; name and phone follow section 3.
 3. `settings.booking_open` must be true, else `423 BOOKING_CLOSED`.
-4. Duplicate check: a `booked` appointment with this phone, service and start already exists → return it as a `201` success (this makes a double tap harmless).
-5. Phone limit: 3 or more upcoming `booked` appointments for this phone → `409 PHONE_LIMIT`.
-6. Load that day for the candidate staff and check `fits()`. If no candidate fits → `409 SLOT_TAKEN` with fresh `days`.
+4. Duplicate check: a `booked` appointment with this phone, service and start already exists â†’ return it as a `201` success (this makes a double tap harmless).
+5. Phone limit: 3 or more upcoming `booked` appointments for this phone â†’ `409 PHONE_LIMIT`.
+6. Load that day for the candidate staff and check `fits()`. If no candidate fits â†’ `409 SLOT_TAKEN` with fresh `days`.
 7. Pick the staff member (`pickStaff` for "Anyone"), insert with a new token. On error `23P01`: for "Anyone", try the next free staff member once; otherwise `409 SLOT_TAKEN` with fresh `days`.
 8. Return the success body.
 
@@ -683,7 +685,7 @@ Every response sends `Cache-Control: no-store`. No login needed.
 
 | Status | Code | Booking page shows |
 | --- | --- | --- |
-| 400 | `INVALID_INPUT` (+ `fields`) | Field errors on Details; anything else → Error screen |
+| 400 | `INVALID_INPUT` (+ `fields`) | Field errors on Details; anything else â†’ Error screen |
 | 409 | `SLOT_TAKEN` (+ `days`) | Time step with the fresh days and the "just taken" note |
 | 409 | `PHONE_LIMIT` | The phone-limit error under the phone field |
 | 423 | `BOOKING_CLOSED` | Service step in its paused state |
@@ -707,7 +709,7 @@ Every admin page and **every** server action calls `requireAdmin()` first (a lay
 | Bookings | `markArrived(id)`, `cancelAppointment(id)` |
 | New booking | `adminCreateBooking(input)`: `lib/booking.ts` with `source: "admin"`, notice 0, window up to 365 days, no rate or phone limit |
 | Services | `saveService(input)`, `deleteService(id)`, `moveService(id, "up" or "down")` |
-| Staff | `saveStaff(input)` (name, active, services and weekly hours together, in one `db.batch`), `deleteStaff(id)`, `moveStaff(id, "up" or "down")` |
+| Staff | `saveStaff(input)` (name, active, services and weekly hours together, in one `db.transaction`), `deleteStaff(id)`, `moveStaff(id, "up" or "down")` |
 | Time off | `addTimeOff(input)`, `removeTimeOff(id)` |
 | Settings | `saveSettings(input)`, `loadDemoData()` (refuses unless there are no services and no staff) |
 
@@ -719,7 +721,10 @@ Everything business-specific lives in the `settings` table and is edited in the 
 
 | Name | Example | Notes |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql://…neon.tech/neondb?sslmode=require` | Neon connection string. Dev branch locally and on previews, main branch in production. |
+| `DATABASE_URL` | `postgresql://â€¦-poolerâ€¦.neon.tech/neondb?sslmode=require` | Neon **pooled** connection string, used by the app. Written to `.env.local` by `neon deploy` / `neon env pull`. |
+| `DATABASE_URL_UNPOOLED` | `postgresql://â€¦neon.tech/neondb?sslmode=require` | Neon **direct** connection string, used only by `drizzle-kit` for migrations. |
+
+`neon env pull` also writes `NEON_BRANCH`, `NEON_BRANCH_ID` and `NEON_FUNCTION_HOST_SUFFIX`. The app doesn't use them.
 | `ADMIN_PASSWORD` | a long passphrase | The owner's login. At least 12 characters; the app refuses to start the login otherwise. |
 | `SESSION_SECRET` | 64 random hex characters | Signs the admin cookie. Changing it logs everyone out. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 
@@ -729,57 +734,58 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 
 ```
 (repo root)
-├─ app/
-│  ├─ layout.tsx              # Inter, globals, normal viewport (zoom allowed)
-│  ├─ globals.css             # Tailwind theme from section 4
-│  ├─ page.tsx                # the public booking flow: step state machine
-│  ├─ manifest.ts
-│  ├─ b/[token]/
-│  │  ├─ page.tsx             # manage booking
-│  │  ├─ actions.ts           # cancelBooking
-│  │  └─ calendar.ics/route.ts
-│  ├─ admin/
-│  │  ├─ login/page.tsx
-│  │  ├─ actions.ts           # login, logout
-│  │  └─ (app)/               # everything behind requireAdmin()
-│  │     ├─ layout.tsx        # top bar and tabs
-│  │     ├─ page.tsx          # Bookings day view
-│  │     ├─ bookings/new/page.tsx
-│  │     ├─ services/page.tsx, services/[id]/page.tsx
-│  │     ├─ staff/page.tsx, staff/[id]/page.tsx
-│  │     ├─ time-off/page.tsx
-│  │     ├─ settings/page.tsx
-│  │     └─ actions.ts        # (or one actions.ts per folder, whichever stays smaller)
-│  └─ api/
-│     ├─ catalog/route.ts
-│     ├─ availability/route.ts
-│     ├─ book/route.ts
-│     └─ health/route.ts
-├─ components/
-│  ├─ ui/                     # Button, OptionTile, TextField, Screen, QrBlock
-│  ├─ booking/                # ServiceStep, StaffStep, TimeStep, DetailsStep, DoneStep, ErrorStep
-│  └─ admin/                  # small pieces used by admin pages (forms, rows)
-├─ lib/
-│  ├─ db/
-│  │  ├─ schema.ts            # section 7
-│  │  └─ index.ts             # the Drizzle client (neon-http)
-│  ├─ slots/engine.ts, engine.test.ts      # section 8
-│  ├─ availability.ts         # builds StaffDays from the database, the booking window
-│  ├─ booking.ts              # createBooking core (section 9.1)
-│  ├─ settings.ts             # getSettings()
-│  ├─ time.ts                 # zone-aware helpers and labels
-│  ├─ format.ts               # price, length and phone labels
-│  ├─ validation.ts           # Zod schemas (public + admin)
-│  ├─ rate-limit.ts           # in-memory limiter
-│  ├─ admin-auth.ts           # password check, session cookie, requireAdmin()
-│  ├─ ics.ts                  # iCalendar text
-│  ├─ demo-data.ts
-│  └─ api.ts                  # json() and apiError() helpers
-├─ drizzle/                   # generated SQL migrations (committed)
-├─ drizzle.config.ts
-├─ docs/SPEC.md
-├─ .env.example
-└─ vitest.config.mts
+â”œâ”€ app/
+â”‚  â”œâ”€ layout.tsx              # Inter, globals, normal viewport (zoom allowed)
+â”‚  â”œâ”€ globals.css             # Tailwind theme from section 4
+â”‚  â”œâ”€ page.tsx                # the public booking flow: step state machine
+â”‚  â”œâ”€ manifest.ts
+â”‚  â”œâ”€ b/[token]/
+â”‚  â”‚  â”œâ”€ page.tsx             # manage booking
+â”‚  â”‚  â”œâ”€ actions.ts           # cancelBooking
+â”‚  â”‚  â””â”€ calendar.ics/route.ts
+â”‚  â”œâ”€ admin/
+â”‚  â”‚  â”œâ”€ login/page.tsx
+â”‚  â”‚  â”œâ”€ actions.ts           # login, logout
+â”‚  â”‚  â””â”€ (app)/               # everything behind requireAdmin()
+â”‚  â”‚     â”œâ”€ layout.tsx        # top bar and tabs
+â”‚  â”‚     â”œâ”€ page.tsx          # Bookings day view
+â”‚  â”‚     â”œâ”€ bookings/new/page.tsx
+â”‚  â”‚     â”œâ”€ services/page.tsx, services/[id]/page.tsx
+â”‚  â”‚     â”œâ”€ staff/page.tsx, staff/[id]/page.tsx
+â”‚  â”‚     â”œâ”€ time-off/page.tsx
+â”‚  â”‚     â”œâ”€ settings/page.tsx
+â”‚  â”‚     â””â”€ actions.ts        # (or one actions.ts per folder, whichever stays smaller)
+â”‚  â””â”€ api/
+â”‚     â”œâ”€ catalog/route.ts
+â”‚     â”œâ”€ availability/route.ts
+â”‚     â”œâ”€ book/route.ts
+â”‚     â””â”€ health/route.ts
+â”œâ”€ components/
+â”‚  â”œâ”€ ui/                     # Button, OptionTile, TextField, Screen, QrBlock
+â”‚  â”œâ”€ booking/                # ServiceStep, StaffStep, TimeStep, DetailsStep, DoneStep, ErrorStep
+â”‚  â””â”€ admin/                  # small pieces used by admin pages (forms, rows)
+â”œâ”€ lib/
+â”‚  â”œâ”€ db/
+â”‚  â”‚  â”œâ”€ schema.ts            # section 7
+â”‚  â”‚  â””â”€ index.ts             # the pg Pool (attachDatabasePool), databaseIsUp(), and from Part 1.2 the Drizzle client
+â”‚  â”œâ”€ slots/engine.ts, engine.test.ts      # section 8
+â”‚  â”œâ”€ availability.ts         # builds StaffDays from the database, the booking window
+â”‚  â”œâ”€ booking.ts              # createBooking core (section 9.1)
+â”‚  â”œâ”€ settings.ts             # getSettings()
+â”‚  â”œâ”€ time.ts                 # zone-aware helpers and labels
+â”‚  â”œâ”€ format.ts               # price, length and phone labels
+â”‚  â”œâ”€ validation.ts           # Zod schemas (public + admin)
+â”‚  â”œâ”€ rate-limit.ts           # in-memory limiter
+â”‚  â”œâ”€ admin-auth.ts           # password check, session cookie, requireAdmin()
+â”‚  â”œâ”€ ics.ts                  # iCalendar text
+â”‚  â”œâ”€ demo-data.ts
+â”‚  â””â”€ api.ts                  # json() and apiError() helpers
+â”œâ”€ drizzle/                   # generated SQL migrations (committed)
+â”œâ”€ drizzle.config.ts
+â”œâ”€ neon.ts                    # Neon project policy (from neon init); .neon links the project (git-ignored)
+â”œâ”€ docs/SPEC.md
+â”œâ”€ .env.example
+â””â”€ vitest.config.mts
 ```
 
 **Booking flow state machine** (`app/page.tsx`):
@@ -798,7 +804,7 @@ Each forward move calls `history.pushState`, and a `popstate` listener goes back
 
 **`lib/time.ts`** takes the zone as an argument (`nowIn(zone)`, `atTime(date, "HH:mm", zone)`, `parseIn(iso, zone)`, `timeLabel`, `dayLabels`). Nothing outside it creates zoned `DateTime`s.
 
-**npm scripts:** `dev`, `build`, `start`, `lint`, `test`, plus `db:generate` (`drizzle-kit generate`), `db:migrate` (`drizzle-kit migrate`) and `vercel-build` (`drizzle-kit migrate && next build`), so every Vercel deploy applies new migrations to its own database first. `drizzle.config.ts` loads `.env.local` with `process.loadEnvFile` when the file exists. (**VERIFY** that Vercel runs `vercel-build` instead of `build`.)
+**npm scripts:** `dev`, `build`, `start`, `lint`, `test`, plus `db:generate` (`drizzle-kit generate`), `db:migrate` (`drizzle-kit migrate`) and `vercel-build` (`drizzle-kit migrate && next build`), so every Vercel deploy applies new migrations to its own database first. `drizzle.config.ts` loads `.env.local` with `process.loadEnvFile` when the file exists and uses `DATABASE_URL_UNPOOLED`, since migrations must not go through the pooler. (**VERIFY** that Vercel runs `vercel-build` instead of `build`.)
 
 ## 12. Security and privacy
 
@@ -838,7 +844,7 @@ Each Part ends with something that works. Send the prompts in order, one at a ti
 
 **Goal:** the kiosk and Setmore code is gone, the database exists with every table, and the app builds and deploys again.
 
-**Before you start:** do "Database setup" in section 14 (Neon account, dev branch, `.env.local`).
+**Before you start:** "Database setup" in section 14 is done (Dec 5, 2026): the project is linked to Neon, `.env.local` has the connection strings, and `lib/db/index.ts` plus the database check in `/api/health` already exist.
 
 **Prompt 1.1: remove the kiosk**
 
@@ -847,7 +853,7 @@ Read docs/SPEC.md sections 1, 4, 6 and 11. Part 1, prompt 1.1 only.
 We're turning the v1 Setmore walk-in kiosk into the v2 general booking app. Remove what no longer applies:
 - Delete lib/setmore/, config/, fixtures/, scripts/ (if empty), proxy.ts, lib/kiosk-auth.ts, lib/hours.ts, lib/health.ts, lib/client.ts, lib/slots/ (engine and today, with their tests; Part 2 rewrites them), components/screens/, components/ui/Banner.tsx, and app/api/status, services, slots and book. Delete the tests of anything you delete.
 - Replace app/page.tsx with a placeholder Screen that says "Booking page coming soon."
-- Make app/api/health return { ok: true } for now.
+- Make app/api/health return only { ok, db } (drop the Setmore check, keep databaseIsUp from lib/db).
 - Rename lib/speed-bump.ts to lib/rate-limit.ts as a generic limiter: allow(key, limit, windowMs, now?) and a reset for tests. Update its tests.
 - Make lib/time.ts take the time zone as an argument (section 11) instead of importing config. Drop the Setmore-specific parts of lib/validation.ts and lib/api.ts (upstreamError); keep what Part 3 can reuse.
 - Apply section 4: the new globals.css, a normal viewport (zoom allowed), the new type scale and touch sizes in components/ui, Button gets a danger variant. Update app/layout.tsx and app/manifest.ts names to "Booking App".
@@ -859,19 +865,18 @@ npm test and npm run build must pass. List what you deleted, kept and changed.
 
 ```
 Read docs/SPEC.md sections 6, 7, 10 and 11. Part 1, prompt 1.2 only.
-1. Install drizzle-orm and @neondatabase/serverless, and drizzle-kit as a dev dependency. No other packages.
-2. Write lib/db/schema.ts with every table, column, default, check, foreign key and index in section 7, and lib/db/index.ts exporting a Drizzle client using the neon-http driver and DATABASE_URL (server only).
-3. Write drizzle.config.ts (loads .env.local with process.loadEnvFile when it exists) and the npm scripts db:generate, db:migrate and vercel-build from section 11.
+1. Install drizzle-orm, and drizzle-kit as a dev dependency. No other packages (pg, @vercel/functions and @neon/env are already installed).
+2. Write lib/db/schema.ts with every table, column, default, check, foreign key and index in section 7. In lib/db/index.ts, add a Drizzle client (drizzle-orm/node-postgres) on top of the existing getPool(), created lazily like the pool. Server only.
+3. Write drizzle.config.ts (loads .env.local with process.loadEnvFile when it exists, uses DATABASE_URL_UNPOOLED) and the npm scripts db:generate, db:migrate and vercel-build from section 11.
 4. Generate the first migration. Then add a custom migration (drizzle-kit generate --custom) with the btree_gist extension, the appointments_no_overlap exclusion constraint from section 7, and the insert of the default settings row.
-5. Make /api/health run "select 1" and return { ok, db } as in section 9.1 (503 when it fails).
-6. lib/settings.ts: getSettings() reads the single row.
-Run npm run db:migrate against my dev database and show me the result. Tell me exactly how to check the tables in the Neon console.
+5. lib/settings.ts: getSettings() reads the single row.
+Run npm run db:migrate against the database in .env.local and show me the result. Tell me exactly how to check the tables in the Neon console.
 ```
 
 **Done when**
 
 - [ ] `npm test` and `npm run build` pass.
-- [ ] In the Neon console (dev branch), every table from section 7 exists, `settings` has one row, and the constraint `appointments_no_overlap` is listed on `appointments`.
+- [ ] In the Neon console (Tables, on the branch in .env.local), every table from section 7 exists, `settings` has one row, and the constraint `appointments_no_overlap` is listed on `appointments`.
 - [ ] `http://localhost:3000/api/health` shows `{"ok":true,"db":"ok"}`.
 - [ ] Vercel env vars are set (section 14), a push deploys, and the live `/api/health` is OK.
 
@@ -915,7 +920,7 @@ No routes or screens yet. Add a small test-only script or a temporary log that I
 Read docs/SPEC.md sections 2, 3.1, 7, 8, 9.1 and 12. Part 3, prompt 3.1 only.
 1. lib/format.ts: price, length and phone labels per the copy rules, with tests.
 2. lib/validation.ts: the public booking schema (section 3.1 name and phone rules), with tests.
-3. lib/booking.ts: createBooking per steps 2–8 in section 9.1, used later by the admin too (options: source, noticeMin, window, whether limits apply). Catch the 23P01 exclusion error (check error.code, then error.cause?.code) and tell me what the error actually looks like.
+3. lib/booking.ts: createBooking per steps 2â€“8 in section 9.1, used later by the admin too (options: source, noticeMin, window, whether limits apply). Catch the 23P01 exclusion error (check error.code, then error.cause?.code) and tell me what the error actually looks like.
 4. The routes: GET /api/catalog, GET /api/availability, POST /api/book (with the rate limit in step 1). Every error uses the codes in section 9.1. Never log names, phones or request bodies.
 Then give me PowerShell commands (Invoke-RestMethod) to try each route, including a double booking of the same time.
 ```
@@ -971,7 +976,7 @@ Every admin page and action calls requireAdmin() first.
 
 ```
 Read docs/SPEC.md sections 3.2 (Services, Staff) and 9.3. Part 4, prompt 4.2 only.
-Build the Services list and edit pages and the Staff list and edit pages with every field, rule and message in section 3.2: reorder with up/down, show/hide, delete (blocked for staff with upcoming bookings), staff services, and weekly hours with several ranges per day. Save a staff member's details, services and hours together in one db.batch. Validate every form with Zod on the server and show field errors inline.
+Build the Services list and edit pages and the Staff list and edit pages with every field, rule and message in section 3.2: reorder with up/down, show/hide, delete (blocked for staff with upcoming bookings), staff services, and weekly hours with several ranges per day. Save a staff member's details, services and hours together in one db.transaction. Validate every form with Zod on the server and show field errors inline.
 ```
 
 **Prompt 4.3: bookings and time off**
@@ -1057,35 +1062,42 @@ Then implement it with tests, without changing unrelated code.
 
 ## 14. Setup, deployment and runbook
 
-### Database setup (once per business, plus one dev branch for you)
+### Database setup (done for your install on Dec 5, 2026)
 
-Neon's screens change from time to time. If a button has moved, look for "Connection string" or "Connect".
+Your install is linked to the Neon project **Bookd** (`still-night-49826428`), branch `production`, in AWS US West 2. This is how it was done, and how to repeat it for another business:
 
-1. Go to **neon.tech** and sign up (signing in with GitHub is fine).
-2. **Create project**: name it after the business (for your own install, `booking-app`), keep the default Postgres version, and pick the region closest to the business (for Alberta, a US West region). Click **Create**.
-3. On the project dashboard, click **Connect**. Copy the connection string (it starts with `postgresql://` and ends with `sslmode=require`). This is the **production** database.
-4. In the left menu, open **Branches** → **New branch**, name it `dev`, branch from `main`, and create it. Click **Connect** on the `dev` branch and copy its connection string. This is your **dev** database.
-5. In the project folder, create `.env.local` (it's already in `.gitignore`):
+1. Install the Neon CLI once: `npm i -g neon@latest`.
+2. Create the project in the Neon console (or let `neon init` create one), then in the project folder run:
+
+   ```powershell
+   neon init -y --org-id <org id> --project-id <project id> --branch production --services postgres
+   neon deploy
+   ```
+
+   `neon init` signs you in through the browser, links the folder (the git-ignored `.neon` file), writes `neon.ts` and installs `@neon/config` and `@neon/env`. It also installs Neon's plugin and skills for your coding agents. `neon deploy` applies `neon.ts` and writes `DATABASE_URL`, `DATABASE_URL_UNPOOLED` and the `NEON_*` variables into `.env.local`.
+3. Add the rest to `.env.local` by hand (from Part 4):
 
    ```
-   DATABASE_URL=<the dev connection string>
    ADMIN_PASSWORD=<a long passphrase>
    SESSION_SECRET=<64 hex characters>
    ```
 
    Make the secret in PowerShell with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
+**A separate dev database.** Right now `.env.local` points at the `production` branch. That's fine while there's no real data. Before a real business uses the install, run `neon checkout dev --create` and use that branch's strings locally and on Vercel previews. Note: the branch policy in `neon.ts` gives new branches a 7-day expiry (`ttl: "7d"`); remove or raise it if you want a long-lived `dev` branch.
+
 ### Vercel environment variables
 
-In Vercel: your project → **Settings** → **Environment Variables**. Add each variable, ticking the environments shown:
+In Vercel: your project â†’ **Settings** â†’ **Environment Variables**. Add each variable, ticking the environments shown:
 
 | Name | Production | Preview and Development |
 | --- | --- | --- |
-| `DATABASE_URL` | main branch string | dev branch string |
+| `DATABASE_URL` | `production` branch, pooled | dev branch, pooled (until then, the same as Production) |
+| `DATABASE_URL_UNPOOLED` | `production` branch, direct | dev branch, direct (until then, the same as Production) |
 | `ADMIN_PASSWORD` | the owner's password | your own test password |
 | `SESSION_SECRET` | a new random value | a different random value |
 
-Then redeploy (Deployments → the latest → ⋯ → **Redeploy**). Delete the old v1 variables (`SETMORE_*`, `KIOSK_SECRET`, `MOCK_FAIL`).
+Then redeploy (Deployments â†’ the latest â†’ â‹¯ â†’ **Redeploy**). Delete the old v1 variables (`SETMORE_*`, `KIOSK_SECRET`, `MOCK_FAIL`).
 
 Migrations run automatically on every deploy (`vercel-build`), each against the database of its own environment.
 
