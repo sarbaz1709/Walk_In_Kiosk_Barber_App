@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { atTime, dateOf, nowIn, parseIn, timeLabel, toIsoTime } from "@/lib/time";
+import { atTime, dateOf, fromDbTime, nowIn, parseIn, timeLabel, toIsoTime } from "@/lib/time";
 
 // Alberta stopped changing clocks in November 2026 (tz data 2026e): Edmonton is
 // UTC-6 all year from then on. Daylight-saving checks use Toronto, which still changes.
@@ -31,6 +31,12 @@ describe("time helpers", () => {
 
   it("parses any offset into the given zone", () => {
     const time = parseIn("2026-12-08T20:15:00Z", EDMONTON);
+    expect(time.zoneName).toBe(EDMONTON);
+    expect(toIsoTime(time)).toBe("2026-12-08T14:15:00-06:00");
+  });
+
+  it("reads a database timestamp into the given zone", () => {
+    const time = fromDbTime(new Date("2026-12-08T20:15:00Z"), EDMONTON);
     expect(time.zoneName).toBe(EDMONTON);
     expect(toIsoTime(time)).toBe("2026-12-08T14:15:00-06:00");
   });

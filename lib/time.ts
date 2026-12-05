@@ -23,7 +23,12 @@ export function parseIn(iso: string, zone: string) {
   return DateTime.fromISO(iso, { zone, locale });
 }
 
-// "2026-12-08T14:15:00-07:00"
+// A database timestamp (a JS Date, i.e. UTC) as a DateTime in the given zone.
+export function fromDbTime(date: Date, zone: string) {
+  return DateTime.fromJSDate(date, { zone }).setLocale(locale);
+}
+
+// "2026-12-08T14:15:00-06:00"
 export function toIsoTime(time: DateTime) {
   return time.toFormat("yyyy-MM-dd'T'HH:mm:ssZZ");
 }
