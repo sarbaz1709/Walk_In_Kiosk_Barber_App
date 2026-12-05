@@ -8,16 +8,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Walk-ins",
-  // iOS: open full screen from the home screen, named "Walk-ins".
-  appleWebApp: { capable: true, title: "Walk-ins", statusBarStyle: "default" },
+  title: "Booking App",
 };
 
+// A normal web page: people must be able to zoom (spec section 4).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

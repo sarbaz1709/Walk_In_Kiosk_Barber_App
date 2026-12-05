@@ -11,16 +11,17 @@
   --radius-field: 12px;
   --font-sans: var(--font-inter), system-ui, sans-serif;
 
-  --text-display: 48px;
-  --text-display--line-height: 56px;
+  /* Type scale, spec section 4. Nothing below 16 px. */
+  --text-display: 32px;
+  --text-display--line-height: 40px;
   --text-display--font-weight: 600;
-  --text-title: 36px;
-  --text-title--line-height: 44px;
+  --text-title: 26px;
+  --text-title--line-height: 32px;
   --text-title--font-weight: 600;
-  --text-large: 24px;
-  --text-large--line-height: 32px;
+  --text-large: 20px;
+  --text-large--line-height: 28px;
   --text-large--font-weight: 500;
-  --text-body: 20px;
+  --text-body: 18px;
   --text-body--line-height: 28px;
   --text-body--font-weight: 400;
   --text-small: 16px;
@@ -36,8 +37,5 @@
 }
 
 html, body { background: var(--color-bg); color: var(--color-ink); }
-/* kiosk: no text selection, no callouts, no rubber-band scroll */
-body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
-input { -webkit-user-select: text; user-select: text; }
-/* headings get focus on each new screen for VoiceOver; no ring for that */
+/* headings get focus on each new step for screen readers; no ring for that */
 h1[tabindex="-1"]:focus { outline: none; }

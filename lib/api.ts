@@ -1,7 +1,9 @@
+// Every API response is JSON and never cached (spec section 9.1).
 export function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+// { error: "<CODE>", message: "<for logs, never shown to customers>", ...extra }
 export function apiError(
   status: number,
   error: string,
@@ -9,11 +11,4 @@ export function apiError(
   extra: Record<string, unknown> = {},
 ) {
   return json({ error, message, ...extra }, status);
-}
-
-// Logs only the route and the error type, never customer details.
-export function upstreamError(route: string, cause: unknown) {
-  const type = cause instanceof Error ? cause.name : "UnknownError";
-  console.error(`[api] ${route} failed: ${type}`);
-  return apiError(502, "UPSTREAM", "Setmore request failed");
 }

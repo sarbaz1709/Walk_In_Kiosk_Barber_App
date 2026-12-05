@@ -34,7 +34,7 @@ export function TextField({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={isInvalid ? true : undefined}
         aria-describedby={note ? noteId : undefined}
-        className={`h-18 w-full rounded-field border bg-surface px-6 text-large placeholder:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-ink ${isInvalid ? "border-danger" : "border-line"}`}
+        className={`h-14 w-full rounded-field border bg-surface px-4 text-body placeholder:text-muted focus:outline-2 focus:outline-offset-2 focus:outline-ink ${isInvalid ? "border-danger" : "border-line"}`}
         {...input}
       />
       {note && (

@@ -1,20 +1,22 @@
 import QRCode from "react-qr-code";
-import { shop } from "@/config/shop";
 
-export function QrBlock() {
+type QrBlockProps = {
+  value: string; // the URL the code opens
+  caption: string;
+};
+
+// A QR code with a caption beside it (admin Settings, spec section 3.2).
+export function QrBlock({ value, caption }: QrBlockProps) {
   return (
     <div className="flex items-center gap-6">
       <QRCode
-        value={shop.bookingUrl}
-        size={112}
+        value={value}
+        size={128}
         fgColor="var(--color-ink)"
         bgColor="var(--color-bg)"
         aria-hidden="true"
       />
-      <div>
-        <p className="text-body">Book another day</p>
-        <p className="text-small text-muted">Scan with your phone camera</p>
-      </div>
+      <p className="text-small text-muted">{caption}</p>
     </div>
   );
 }

@@ -1,28 +1,29 @@
 import { DateTime } from "luxon";
-import { shop } from "@/config/shop";
 
-const zone = shop.timezone;
+// Every zoned DateTime in the app is made here. The zone is the business's
+// time zone from settings (spec sections 7 and 11), passed in by the caller.
 const locale = "en-US";
 
-export function nowInShop() {
+export function nowIn(zone: string) {
   return DateTime.now().setZone(zone).setLocale(locale);
 }
 
-// "YYYY-MM-DD" in the shop's time zone.
-export function todayDate(now: DateTime = nowInShop()) {
-  return now.toFormat("yyyy-MM-dd");
+// "YYYY-MM-DD" of the given moment, in that moment's zone.
+export function dateOf(time: DateTime) {
+  return time.toFormat("yyyy-MM-dd");
 }
 
-// "14:15" on the given date (today by default), in the shop's time zone.
-export function atShopTime(time: string, date: string = todayDate()) {
+// "14:15" on "2026-12-08", in the given zone.
+export function atTime(date: string, time: string, zone: string) {
   return DateTime.fromISO(`${date}T${time}`, { zone, locale });
 }
 
-export function parseShopTime(iso: string) {
+// An ISO string (any offset) as a DateTime in the given zone.
+export function parseIn(iso: string, zone: string) {
   return DateTime.fromISO(iso, { zone, locale });
 }
 
-// "2026-11-18T14:15:00-07:00"
+// "2026-12-08T14:15:00-07:00"
 export function toIsoTime(time: DateTime) {
   return time.toFormat("yyyy-MM-dd'T'HH:mm:ssZZ");
 }
