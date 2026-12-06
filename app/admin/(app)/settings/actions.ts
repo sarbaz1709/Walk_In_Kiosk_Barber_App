@@ -1,11 +1,12 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getDb } from "@/lib/db";
 import { settings } from "@/lib/db/schema";
 import { loadDemoData } from "@/lib/demo-data";
+import { SETTINGS_TAG } from "@/lib/settings";
 import { invalidFields, SETTINGS_ERRORS, settingsSchema, type SettingsField } from "@/lib/validation";
 
 export type SaveSettingsResult = { ok?: true; errors?: Partial<Record<SettingsField, string>> };
@@ -22,6 +23,7 @@ export async function saveSettings(input: unknown): Promise<SaveSettingsResult> 
     return { errors };
   }
   await getDb().update(settings).set(parsed.data).where(eq(settings.id, 1));
+  updateTag(SETTINGS_TAG); // page titles and the manifest use the business name
   revalidatePath("/admin", "layout"); // the business name in the top bar
   return { ok: true };
 }
@@ -30,6 +32,7 @@ export async function saveSettings(input: unknown): Promise<SaveSettingsResult> 
 export async function loadDemoDataAction(): Promise<boolean> {
   await requireAdmin();
   const loaded = await loadDemoData();
+  if (loaded) updateTag(SETTINGS_TAG); // demo data sets the business name
   revalidatePath("/admin", "layout");
   return loaded;
 }

@@ -749,10 +749,10 @@ Everything business-specific lives in the `settings` table and is edited in the 
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql://…-pooler….neon.tech/neondb?sslmode=require` | Neon **pooled** connection string, used by the app. Written to `.env.local` by `neon deploy` / `neon env pull`. |
 | `DATABASE_URL_UNPOOLED` | `postgresql://…neon.tech/neondb?sslmode=require` | Neon **direct** connection string, used only by `drizzle-kit` for migrations. |
-
-`neon env pull` also writes `NEON_BRANCH`, `NEON_BRANCH_ID` and `NEON_FUNCTION_HOST_SUFFIX`. The app doesn't use them.
 | `ADMIN_PASSWORD` | a long passphrase | The owner's login. At least 12 characters; the app refuses to start the login otherwise. |
 | `SESSION_SECRET` | 64 random hex characters | Signs the admin cookie. Changing it logs everyone out. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
+
+`neon env pull` also writes `NEON_BRANCH`, `NEON_BRANCH_ID` and `NEON_FUNCTION_HOST_SUFFIX`, and `vercel link` writes `VERCEL_OIDC_TOKEN`. The app doesn't use them.
 
 Commit `.env.example` with blank values. Never commit `.env.local`. Never give a variable the `NEXT_PUBLIC_` prefix.
 
@@ -761,10 +761,11 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 ```
 (repo root)
 ├─ app/
-│  ├─ layout.tsx              # Inter, globals, normal viewport (zoom allowed)
+│  ├─ layout.tsx              # Inter, globals, normal viewport; title = business name
 │  ├─ globals.css             # Tailwind theme from section 4
-│  ├─ page.tsx                # the public booking flow: step state machine
-│  ├─ manifest.ts
+│  ├─ page.tsx                # the public booking page (renders BookingFlow)
+│  ├─ error.tsx               # error boundary: "Something went wrong."
+│  ├─ manifest.ts             # home-screen name = business name
 │  ├─ b/[token]/
 │  │  ├─ page.tsx             # manage booking
 │  │  ├─ actions.ts           # cancelBooking
@@ -773,14 +774,13 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 │  │  ├─ login/page.tsx
 │  │  ├─ actions.ts           # login, logout
 │  │  └─ (app)/               # everything behind requireAdmin()
-│  │     ├─ layout.tsx        # top bar and tabs
+│  │     ├─ layout.tsx        # top bar and tabs; title "Admin"
 │  │     ├─ page.tsx          # Bookings day view
-│  │     ├─ bookings/new/page.tsx
-│  │     ├─ services/page.tsx, services/[id]/page.tsx
-│  │     ├─ staff/page.tsx, staff/[id]/page.tsx
-│  │     ├─ time-off/page.tsx
-│  │     ├─ settings/page.tsx
-│  │     └─ actions.ts        # (or one actions.ts per folder, whichever stays smaller)
+│  │     ├─ bookings/         # new/page.tsx, actions.ts (arrived, cancel, owner booking)
+│  │     ├─ services/         # page.tsx, [id]/page.tsx, actions.ts
+│  │     ├─ staff/            # page.tsx, [id]/page.tsx, actions.ts
+│  │     ├─ time-off/         # page.tsx, actions.ts
+│  │     └─ settings/         # page.tsx, actions.ts
 │  └─ api/
 │     ├─ catalog/route.ts
 │     ├─ availability/route.ts
@@ -788,24 +788,29 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 │     └─ health/route.ts
 ├─ components/
 │  ├─ ui/                     # Button, OptionTile, TextField, Screen, QrBlock
-│  ├─ booking/                # ServiceStep, StaffStep, TimeStep, DetailsStep, DoneStep, ErrorStep
-│  └─ admin/                  # small pieces used by admin pages (forms, rows)
+│  ├─ booking/                # BookingFlow (the step state machine), the six steps, ManageBooking, client.ts (API calls), types.ts
+│  └─ admin/                  # forms, rows and small pieces used by admin pages
 ├─ lib/
 │  ├─ db/
 │  │  ├─ schema.ts            # section 7
-│  │  └─ index.ts             # the pg Pool (attachDatabasePool), databaseIsUp(), and from Part 1.2 the Drizzle client
+│  │  └─ index.ts             # the pg Pool (attachDatabasePool), the Drizzle client, databaseIsUp()
 │  ├─ slots/engine.ts, engine.test.ts      # section 8
 │  ├─ availability.ts         # builds StaffDays from the database, the booking window
 │  ├─ booking.ts              # createBooking core (section 9.1)
-│  ├─ settings.ts             # getSettings()
+│  ├─ catalog.ts              # GET /api/catalog
+│  ├─ manage.ts               # the manage link: find, show, cancel
+│  ├─ admin-catalog.ts        # admin: services and staff
+│  ├─ admin-bookings.ts       # admin: day view, check-in, cancel, time off
+│  ├─ settings.ts             # getSettings(), getBusinessName() (cached, tag "settings")
 │  ├─ time.ts                 # zone-aware helpers and labels
 │  ├─ format.ts               # price, length and phone labels
 │  ├─ validation.ts           # Zod schemas (public + admin)
 │  ├─ rate-limit.ts           # in-memory limiter
+│  ├─ reorder.ts              # ↑ ↓ ordering
 │  ├─ admin-auth.ts           # password check, session cookie, requireAdmin()
 │  ├─ ics.ts                  # iCalendar text
 │  ├─ demo-data.ts
-│  └─ api.ts                  # json() and apiError() helpers
+│  └─ api.ts                  # json(), apiError(), serverError() helpers
 ├─ drizzle/                   # generated SQL migrations (committed)
 ├─ drizzle.config.ts
 ├─ neon.ts                    # Neon project policy (from neon init); .neon links the project (git-ignored)
@@ -814,7 +819,7 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 └─ vitest.config.mts
 ```
 
-**Booking flow state machine** (`app/page.tsx`):
+**Booking flow state machine** (`components/booking/BookingFlow.tsx`, rendered by `app/page.tsx`):
 
 ```ts
 type Step =
