@@ -430,7 +430,7 @@ Inputs are never below 16 px, so iOS doesn't zoom in when they get focus.
 - Primary button: full width, 56 px tall.
 - Service and staff tiles: full width, at least 72 px tall.
 - Day chips: at least 64 × 72 px.
-- Time tiles: 3 columns (4 from 640 px), at least 52 px tall.
+- Time tiles: 3 columns (4 from 640 px), at least 52 px tall. A time never wraps: in the 3-column phone grid its label uses 18 px (weight 500), which fits "10:00 AM" on a 360 px phone; from 640 px it uses Large.
 - Inputs: 56 px tall.
 - Back arrow and admin icon buttons: 48 × 48 px hit area.
 

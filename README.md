@@ -8,11 +8,17 @@ Customers book open times from their phone; the owner runs everything from a sim
 **Password is 123456789123**
 **Spec:** [docs/SPEC.md](docs/SPEC.md)
 
-<!--
-Screenshots: add a few images to docs/screenshots/ and uncomment these lines.
-![Booking page on a phone](docs/screenshots/booking.png)
-![Admin day view](docs/screenshots/admin-bookings.png)
--->
+<p align="center">
+  <img src="docs/screenshots/booking-services.png" alt="Booking page on a phone: choose a service" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/booking-times.png" alt="Booking page on a phone: pick a day and time" width="260">
+</p>
+<p align="center"><em>The booking page on a phone: choose a service, then a day and an open time.</em></p>
+
+<p align="center">
+  <img src="docs/screenshots/admin-bookings.png" alt="Admin day view with bookings for two staff members" width="820">
+</p>
+<p align="center"><em>The owner's day view: bookings per staff member, check-in and cancel.</em></p>
 
 ---
 
