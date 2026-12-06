@@ -1,40 +1,146 @@
 # Bookd
 
-A small, complete booking system for one business: a barbershop, a salon, a clinic, a tutor.
-The owner sets up staff, services and weekly hours in a password-protected admin, and
-customers book open times from a public booking page on their phone. One business per install.
+**A complete online booking system for small businesses**: barbershops, salons, clinics, tutors.
+Customers book open times from their phone; the owner runs everything from a simple admin.
 
-The full spec, the source of truth for every decision, is in [docs/SPEC.md](docs/SPEC.md).
+**Live demo:** [bookdsite.vercel.app](https://bookdsite.vercel.app) · **Spec:** [docs/SPEC.md](docs/SPEC.md)
+
+<!--
+Screenshots: add a few images to docs/screenshots/ and uncomment these lines.
+![Booking page on a phone](docs/screenshots/booking.png)
+![Admin day view](docs/screenshots/admin-bookings.png)
+-->
+
+---
+
+## Why I built it
+
+I started this project for a real client: a one-barber shop that needed a faster way for walk-ins
+to book than its existing booking site. The first version was an iPad kiosk that wrote bookings into
+the shop's existing scheduling service (Setmore) through its API.
+
+When it turned out that API access required a paid plan the shop wasn't on, I rethought the product.
+Instead of a thin layer on top of someone else's platform, I built **Bookd**: a standalone booking
+system with its own database, its own availability engine and its own admin, general enough for any
+small business. It's one business per install, and deliberately small: everything a real shop needs
+to take bookings, and nothing it doesn't.
 
 ## What it does
 
-**Customers** (`/`)
+### For customers
 
-- Pick a service, then a person or "Anyone", then a day and time, then enter a name and phone number.
-- Get a confirmation with **Add to calendar** and a private manage link (`/b/<token>`) to cancel.
-- Only times that really fit are offered: working hours, breaks, time off, other bookings and
-  clean-up time are all taken into account. Two people can never get the same time: a
-  Postgres exclusion constraint rejects overlapping bookings, even when they arrive at once.
+- **Book in four taps:** service → staff member (or "Anyone") → day and time → name and phone.
+- **Only real availability is shown.** Times respect each person's weekly hours (with breaks), time
+  off, existing bookings, the service's length, clean-up time between appointments, minimum notice
+  and how far ahead booking is open.
+- **"Anyone" picks fairly:** whoever has the fewest bookings that day gets it.
+- **Confirmation with "Add to calendar"** (an `.ics` file) and a private link to view or cancel the
+  booking later.
+- **Mobile-first and accessible:** large touch targets, WCAG-checked contrast, labelled inputs, focus
+  management between steps, and the phone's back button works between steps.
 
-**The owner** (`/admin`)
+### For the owner (`/admin`, password-protected)
 
-- **Bookings:** a day view per staff member; mark arrivals, cancel, add phone-in bookings.
-- **Services:** name, length, price, clean-up time, who does it, order, show or hide.
-- **Staff:** services and weekly hours, with several ranges per day (so breaks are just gaps).
-- **Time off:** for one person or everyone, with a warning about bookings it overlaps.
-- **Settings:** business name, time zone, contact phone, booking on/off, minimum notice,
-  how far ahead, time step, the booking page link with a printable QR code, and
-  **Load demo data** on an empty install.
+- **Bookings:** a day view per staff member. Check customers in, cancel, and add phone-in bookings.
+- **Services:** name, length, price, clean-up time, who offers it, display order, show or hide.
+- **Staff:** the services they offer and weekly hours, with several time ranges per day.
+- **Time off:** for one person or the whole business. It warns how many existing bookings overlap.
+- **Settings:** business name, time zone, contact phone, booking on/off, notice period, booking window,
+  time grid, and a printable **QR code** of the booking page.
+- **Demo data:** one tap fills an empty install with a sample business.
 
-## Stack
+## Tech stack
 
-Next.js 16 (App Router, Cache Components) and TypeScript, Tailwind CSS v4, Postgres on
-[Neon](https://neon.com) through Drizzle ORM and node-postgres, Luxon for time zones, Zod for
-validation, Vitest for tests, react-qr-code. Hosted on [Vercel](https://vercel.com).
+| Area | Technology |
+| --- | --- |
+| Framework | **Next.js 16** (App Router, Server Actions, Cache Components), **React 19**, **TypeScript** |
+| Styling | **Tailwind CSS v4**, a small custom design system (6 colour tokens, 5 type styles) |
+| Database | **PostgreSQL** on **Neon** (serverless), **Drizzle ORM** with node-postgres, SQL migrations |
+| Dates and time zones | **Luxon** |
+| Validation | **Zod**: every API request, form and server action |
+| Testing | **Vitest**: about 200 unit tests |
+| Hosting | **Vercel**, deploying on every push, with database migrations applied as part of each deploy |
+| Other | `react-qr-code`, iCalendar (`.ics`) generation, no UI or auth libraries |
 
-## Run it on your computer
+## Engineering highlights
 
-You need Node.js (current LTS or newer), Git and a free Neon account.
+**Double booking is impossible, not just unlikely.** The app checks availability before booking, but
+two customers can still tap the same time at the same moment. The real guarantee is a **PostgreSQL
+exclusion constraint** (`btree_gist`) that rejects any two overlapping, non-cancelled bookings for the
+same staff member, including clean-up time. When a customer chose "Anyone", the server catches the
+violation and retries with the next free person. I tested this with simultaneous requests: three
+customers booking the same time at once end up with two bookings (one per staff member) and one
+"That time was just taken."
+
+**A pure, tested availability engine.** Finding open times is a pure function (`lib/slots/engine.ts`)
+with no database or clock access, written test-first. It merges several staff members' schedules,
+handles split shifts, time off, buffers and minimum notice, and builds the time grid by the **wall
+clock**, so daylight-saving days don't shift every slot by an hour.
+
+**Security without an auth library.** The owner logs in with a password compared using constant-time
+SHA-256 hashes. The session is an **HMAC-signed, httpOnly cookie** with an expiry. Failed logins are
+rate-limited per IP. Every admin page *and* every server action re-checks the session. Customers' manage
+links use 256-bit random tokens. Logs never contain names or phone numbers, which mattered more than
+expected: ORM error messages include the query parameters, so the error handler deliberately logs only
+the error class and database code.
+
+**Built for the current Next.js model.** With Cache Components, anything that reads cookies, the
+database or the clock has to stream behind a `<Suspense>` boundary or be explicitly cached, so pages
+keep a fast static shell. The public booking flow is a client-side state machine that talks to three
+JSON API routes. The admin uses server components and server actions.
+
+## What I learned
+
+- **Rethink the product when a dependency fails.** Losing the planned integration turned a thin
+  integration into a more interesting, self-contained product. Writing a [spec](docs/SPEC.md) first,
+  and updating it whenever a decision changed, made that pivot manageable.
+- **Time is harder than it looks.** My tests caught that Alberta had stopped changing its clocks in
+  November 2026, which updated time zone data reflects. I learned to keep every date calculation in
+  one time-zone-aware module, store everything in UTC, and test daylight-saving days explicitly.
+- **Let the database enforce the rules that matter.** Application checks give friendly messages.
+  Constraints give guarantees. Race conditions only show up under concurrency, so test that on purpose.
+- **Framework rules exist for a reason.** Several bugs (pages redirecting while logged in, build
+  errors) came from reading the clock or the URL during prerendering. Reading the framework's own
+  docs for the installed version, not memory, fixed each one properly.
+- **Deployment is part of the product.** Real lessons from shipping: environment variables live
+  separately in each environment (changing `.env.local` doesn't change production); one misspelled
+  variable name broke a deploy; and migrations need a direct, not pooled, database connection.
+- **Accessibility needs measuring, not guessing.** Calculating contrast ratios showed that input borders
+  were only 1.3:1 against the page, well below the 3:1 minimum, even though they looked fine to me.
+- **Small, verifiable steps.** The build ran in 12 small parts, each ending with passing tests, a
+  production build and checks against the real database, which made every change easy to review and roll back.
+
+## How it was built
+
+I planned the product and wrote the spec ([docs/SPEC.md](docs/SPEC.md)): the screens, the copy, the
+data model, the availability rules and the build order. I then built it part by part with an AI coding
+assistant (Claude Code) as a pair programmer: reviewing each change, testing it by hand on my phone,
+deciding on trade-offs, and deploying it. The spec is the record of every decision, including the
+ones that changed along the way.
+
+## Architecture
+
+```
+Phone ──► Booking page (client) ──► /api/catalog · /api/availability · /api/book ─┐
+          Manage link /b/<token> (server page + server action) ──────────────────┤
+Owner ──► /admin/* (server components + server actions, signed session cookie) ──┤
+                                                                                  ▼
+                        lib/booking.ts · lib/availability.ts · lib/slots/engine.ts (pure)
+                                                                                  ▼
+                                 Drizzle ORM ──► PostgreSQL (Neon), exclusion constraint
+```
+
+```
+app/          pages and API routes: booking page, /b/<token>, /admin, /api
+components/   ui/ (design system), booking/ (customer steps), admin/ (forms and lists)
+lib/          slot engine, availability, booking, auth, validation, time zones, database
+drizzle/      SQL migrations, including the hand-written double-booking constraint
+docs/SPEC.md  the full spec: screens, copy, data model, rules, build plan, runbook
+```
+
+## Run it locally
+
+You need Node.js (current LTS or newer), Git and a free [Neon](https://neon.com) database.
 
 ```powershell
 git clone https://github.com/sarbaz1709/bookd.git
@@ -42,112 +148,48 @@ cd bookd
 npm install
 ```
 
-1. **Create the database** (see [Neon setup](#neon-setup) below). This puts `DATABASE_URL` and
-   `DATABASE_URL_UNPOOLED` in `.env.local`.
-2. **Add the owner login** to `.env.local`:
+Create `.env.local` with these four values (see `.env.example`):
 
-   ```
-   ADMIN_PASSWORD=<a passphrase of at least 12 characters>
-   SESSION_SECRET=<64 random hex characters>
-   ```
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Neon **pooled** connection string, used by the app |
+| `DATABASE_URL_UNPOOLED` | Neon **direct** connection string, used for migrations |
+| `ADMIN_PASSWORD` | The owner's password (12+ characters) |
+| `SESSION_SECRET` | 32+ random characters that sign the login cookie |
 
-   Make the secret with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
-3. **Create the tables:** `npm run db:migrate`
-4. **Start it:** `npm run dev`, then open http://localhost:3000/admin, log in, and tap
-   **Load demo data** in Settings. The booking page at http://localhost:3000 now works.
+Then:
 
-To try it on your phone, run `npm run dev -- -H 0.0.0.0` and open `http://<your computer's IP>:3000`
-on the same Wi-Fi.
+```powershell
+npm run db:migrate   # create the tables
+npm run dev          # http://localhost:3000
+```
+
+Open `/admin`, log in, and tap **Load demo data** in Settings. The booking page at `/` now has a
+sample business.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Runs the app at http://localhost:3000 |
-| `npm test` | Runs the unit tests (slot engine, availability, validation, auth, calendar file, …) |
-| `npm run build` | Production build (type check included). Doesn't touch the database. |
+| `npm test` | Unit tests |
+| `npm run build` | Production build, including the type check |
 | `npm run lint` | ESLint |
-| `npm run db:generate` | Writes a new SQL migration after a change to `lib/db/schema.ts` |
-| `npm run db:migrate` | Applies new migrations to the database in `.env.local` |
+| `npm run db:generate` | New SQL migration after a schema change |
+| `npm run db:migrate` | Apply migrations to the database in `.env.local` |
 
-## Neon setup
+Deploying an install for a business (Neon, Vercel, environment variables, migrations) is covered
+step by step in section 14 of the [spec](docs/SPEC.md).
 
-With the [Neon CLI](https://neon.com/docs/reference/neon-cli) (`npm i -g neon@latest`), in the
-project folder:
+## Roadmap
 
-```powershell
-neon init -y --org-id <your org id> --project-id <your project id> --branch production --services postgres
-neon deploy
-```
+Ideas from the backlog, built only when there's a real need: email and text reminders, rescheduling,
+a walk-in kiosk mode (the original iPad idea), branding (logo and accent colour), customer history,
+automatic clean-up of old personal data, and multi-business hosting.
 
-`neon init` signs you in, links the folder (a git-ignored `.neon` file) and writes `neon.ts`.
-`neon deploy` writes the connection strings into `.env.local`.
+## Status
 
-Without the CLI: create a project in the Neon console, click **Connect**, and copy the pooled
-and the direct connection strings into `.env.local` as `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+Feature-complete v2, deployed as a live demo. It isn't yet used by a business in production. Before
+that, it would need a privacy note agreed with the owner and a separate development database (see
+the spec).
 
-Keep real customer data off your development database: once a business uses an install, give
-local development its own Neon branch (`neon checkout dev --create`).
+---
 
-## Environment variables
-
-| Name | What it is |
-| --- | --- |
-| `DATABASE_URL` | Neon **pooled** connection string, used by the app |
-| `DATABASE_URL_UNPOOLED` | Neon **direct** connection string, used only for migrations |
-| `ADMIN_PASSWORD` | The owner's login password (12+ characters) |
-| `SESSION_SECRET` | Signs the login cookie (32+ characters). Changing it logs everyone out. |
-
-`.env.example` lists them with blank values. `.env.local` is git-ignored: never commit it.
-Everything else (business name, hours, services…) lives in the database and is edited in the admin.
-
-## Database migrations
-
-The schema is in `lib/db/schema.ts`; the SQL migrations in `drizzle/` are committed. After
-changing the schema, run `npm run db:generate`, check the new SQL file, and run `npm run db:migrate`.
-The double-booking constraint is a hand-written migration (`drizzle/0001_…`), because Drizzle
-can't express it.
-
-On Vercel, migrations run automatically: Vercel runs the `vercel-build` script
-(`drizzle-kit migrate && next build`), so every deploy updates its own database before
-building. If a migration fails, the deploy fails and the previous version stays live.
-
-## Deploy a new install for a business
-
-1. **Database:** a new Neon project for the business (see [Neon setup](#neon-setup)).
-2. **Hosting:** in Vercel, **Add New → Project**, import this GitHub repo, leave the build
-   settings at their defaults.
-3. **Environment variables:** Project → Settings → Environment Variables. Add the four
-   variables above for Production (mark them Sensitive). Use a new `SESSION_SECRET` for each
-   install, and give the owner their own `ADMIN_PASSWORD`.
-4. **Deploy**, then open `https://<your-domain>/admin`, log in, and set up Settings,
-   services, staff and hours (or load demo data to show it off).
-5. **Share the booking page:** the link and a printable QR code are in Settings.
-6. Optional: a custom domain (Vercel → Domains) and an uptime monitor on `/api/health`.
-
-Vercel's free Hobby plan is for personal, non-commercial use: fine for a demo, but a business
-using it for real needs Vercel Pro.
-
-## The admin
-
-Log in at `/admin` with `ADMIN_PASSWORD`. After 5 wrong passwords from one IP, login is
-locked for 15 minutes. The session lasts 30 days; **Log out** is in the top bar. To change the
-password, change `ADMIN_PASSWORD` (and `SESSION_SECRET` to log out every device) and redeploy.
-
-## Project layout
-
-```
-app/          pages and API routes (public booking page, /b/<token>, /admin, /api)
-components/   ui/ (shared), booking/ (customer steps), admin/ (forms and lists)
-lib/          slot engine, availability, booking, database, validation, time zones
-drizzle/      SQL migrations
-docs/SPEC.md  the spec
-```
-
-See section 11 of the spec for the full tree, and section 14 for the runbook.
-
-## Good to know
-
-- **Time zones:** times are stored in UTC and shown in the business's time zone (Settings).
-  Alberta and B.C. stopped changing clocks in November 2026, so keep Node.js up to date: its
-  time zone data must be new enough (2026e or later), or Edmonton times will be an hour off.
-- **Privacy:** the app stores customers' names and phone numbers. Logs never contain them.
-  Before a real business uses it, agree a short privacy note with the owner (spec section 12).
+Built by [Sarbaz Khan](https://github.com/sarbaz1709).
