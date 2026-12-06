@@ -3,7 +3,10 @@
 **A complete online booking system for small businesses**: barbershops, salons, clinics, tutors.
 Customers book open times from their phone; the owner runs everything from a simple admin.
 
-**Live demo:** [bookdsite.vercel.app](https://bookdsite.vercel.app) · **Spec:** [docs/SPEC.md](docs/SPEC.md)
+**Live demo:** [bookdsite.vercel.app](https://bookdsite.vercel.app) · 
+**Live demo admin site:** [bookdsite.vercel.app](https://bookdsite.vercel.app) · 
+**Password is 123456789123**
+**Spec:** [docs/SPEC.md](docs/SPEC.md)
 
 <!--
 Screenshots: add a few images to docs/screenshots/ and uncomment these lines.
