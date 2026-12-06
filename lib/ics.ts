@@ -62,7 +62,7 @@ export function bookingIcs(b: IcsBooking): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Booking App//EN",
+    "PRODID:-//Bookd//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

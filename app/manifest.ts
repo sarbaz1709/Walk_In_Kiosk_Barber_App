@@ -1,13 +1,10 @@
 import type { MetadataRoute } from "next";
-import { getBusinessName } from "@/lib/settings";
 
-// "Add to Home Screen" on a phone: the business name under the icon, full screen.
-export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const name = await getBusinessName();
+// "Add to Home Screen" on a phone: "Bookd" under the icon, opening full screen.
+export default function manifest(): MetadataRoute.Manifest {
   return {
-    name,
-    // Home screens show about 12 characters; fall back to the first word.
-    short_name: name.length <= 12 ? name : name.split(/\s+/)[0].slice(0, 12),
+    name: "Bookd",
+    short_name: "Bookd",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

@@ -1,4 +1,4 @@
-# Booking App
+# Bookd
 
 A small, complete booking system for one business: a barbershop, a salon, a clinic, a tutor.
 The owner sets up staff, services and weekly hours in a password-protected admin, and

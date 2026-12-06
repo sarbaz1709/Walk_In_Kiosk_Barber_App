@@ -1,4 +1,4 @@
-You are helping me build "Booking App" (working name), a minimalist web app that any small business can run to take bookings. The owner sets up staff, services and weekly hours in a password-protected admin, and customers book open times from a public booking page on their phone. One business per install. The full spec is in docs/SPEC.md. Read it before doing anything and treat it as the source of truth.
+You are helping me build "Bookd", a minimalist web app that any small business can run to take bookings. The owner sets up staff, services and weekly hours in a password-protected admin, and customers book open times from a public booking page on their phone. One business per install. The full spec is in docs/SPEC.md. Read it before doing anything and treat it as the source of truth.
 
 Rules for every session:
 - Build only the Part and prompt I name. Don't start the next one.

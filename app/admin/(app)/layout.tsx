@@ -6,7 +6,6 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getSettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
-  title: { absolute: "Admin" },
   robots: { index: false, follow: false },
 };
 

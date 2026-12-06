@@ -1,8 +1,8 @@
-# Booking App — Build Spec & Iteration Plan
+# Bookd — Build Spec & Iteration Plan
 
 Dec 5, 2026 · @Sarbaz · v2
 
-"Booking App" is a working name. Change it here, in `CLAUDE.md` and in `app/layout.tsx` whenever you pick a real one.
+The product is called **Bookd** (it was "Booking App" while it had no name). Every browser tab and the home-screen icon say "Bookd"; the business's own name shows on the pages themselves.
 
 ## How to use this document
 
@@ -761,11 +761,11 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 ```
 (repo root)
 ├─ app/
-│  ├─ layout.tsx              # Inter, globals, normal viewport; title = business name
+│  ├─ layout.tsx              # Inter, globals, normal viewport; every tab's title is "Bookd"
 │  ├─ globals.css             # Tailwind theme from section 4
 │  ├─ page.tsx                # the public booking page (renders BookingFlow)
 │  ├─ error.tsx               # error boundary: "Something went wrong."
-│  ├─ manifest.ts             # home-screen name = business name
+│  ├─ manifest.ts             # home-screen name "Bookd"
 │  ├─ b/[token]/
 │  │  ├─ page.tsx             # manage booking
 │  │  ├─ actions.ts           # cancelBooking
@@ -774,7 +774,7 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 │  │  ├─ login/page.tsx
 │  │  ├─ actions.ts           # login, logout
 │  │  └─ (app)/               # everything behind requireAdmin()
-│  │     ├─ layout.tsx        # top bar and tabs; title "Admin"
+│  │     ├─ layout.tsx        # top bar and tabs
 │  │     ├─ page.tsx          # Bookings day view
 │  │     ├─ bookings/         # new/page.tsx, actions.ts (arrived, cancel, owner booking)
 │  │     ├─ services/         # page.tsx, [id]/page.tsx, actions.ts
@@ -801,7 +801,7 @@ Commit `.env.example` with blank values. Never commit `.env.local`. Never give a
 │  ├─ manage.ts               # the manage link: find, show, cancel
 │  ├─ admin-catalog.ts        # admin: services and staff
 │  ├─ admin-bookings.ts       # admin: day view, check-in, cancel, time off
-│  ├─ settings.ts             # getSettings(), getBusinessName() (cached, tag "settings")
+│  ├─ settings.ts             # getSettings()
 │  ├─ time.ts                 # zone-aware helpers and labels
 │  ├─ format.ts               # price, length and phone labels
 │  ├─ validation.ts           # Zod schemas (public + admin)
@@ -1049,7 +1049,7 @@ Do a polish pass without adding features:
 ```
 Read docs/SPEC.md sections 10, 11 and 14. Part 5, prompt 5.2 only.
 - Write README.md: what the app is, local setup, Neon setup, env vars, migrations, deploying a new install for a business, the admin, and a link to docs/SPEC.md.
-- Check app/manifest.ts and the page metadata (title = business name on public pages, "Admin" on admin pages).
+- Check app/manifest.ts and the page metadata (every tab says "Bookd"; changed Dec 6, 2026 from "business name on public pages, Admin on admin pages").
 - Make sure .env.example matches section 10 and nothing secret is committed.
 ```
 
@@ -1157,7 +1157,7 @@ Then redeploy (Deployments → the latest → ⋯ → **Redeploy**). Delete the 
 This is the content of `CLAUDE.md`:
 
 ```
-You are helping me build "Booking App" (working name), a minimalist web app that any small business can run to take bookings. The owner sets up staff, services and weekly hours in a password-protected admin, and customers book open times from a public booking page on their phone. One business per install. The full spec is in docs/SPEC.md. Read it before doing anything and treat it as the source of truth.
+You are helping me build "Bookd", a minimalist web app that any small business can run to take bookings. The owner sets up staff, services and weekly hours in a password-protected admin, and customers book open times from a public booking page on their phone. One business per install. The full spec is in docs/SPEC.md. Read it before doing anything and treat it as the source of truth.
 
 Rules for every session:
 - Build only the Part and prompt I name. Don't start the next one.

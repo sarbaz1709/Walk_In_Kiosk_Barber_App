@@ -10,7 +10,6 @@ import { fromDbTime, longDateLabel, timeLabel } from "@/lib/time";
 
 // A private link: keep it out of search engines.
 export const metadata: Metadata = {
-  title: "Your booking",
   robots: { index: false, follow: false },
 };
 
