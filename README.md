@@ -4,7 +4,7 @@
 Customers book open times from their phone; the owner runs everything from a simple admin.
 
 **Live demo:** [bookdsite.vercel.app](https://bookdsite.vercel.app) · 
-**Live demo admin site:** [bookdsite.vercel.app](https://bookdsite.vercel.app) · 
+**Live demo admin site:** [bookdsite.vercel.app/admin](https://bookdsite.vercel.app/admin) · 
 **Password is 123456789123**
 **Spec:** [docs/SPEC.md](docs/SPEC.md)
 
