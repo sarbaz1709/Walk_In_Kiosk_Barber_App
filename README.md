@@ -37,8 +37,8 @@ validation, Vitest for tests, react-qr-code. Hosted on [Vercel](https://vercel.c
 You need Node.js (current LTS or newer), Git and a free Neon account.
 
 ```powershell
-git clone https://github.com/sarbaz1709/Walk_In_Kiosk_Barber_App.git
-cd Walk_In_Kiosk_Barber_App
+git clone https://github.com/sarbaz1709/bookd.git
+cd bookd
 npm install
 ```
 
